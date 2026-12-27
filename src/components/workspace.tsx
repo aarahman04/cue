@@ -4,6 +4,7 @@ import Image from "next/image";
 import {
   startTransition,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useReducer,
   useRef,
@@ -13,7 +14,8 @@ import {
   type SubmitEvent,
 } from "react";
 import { flushSync } from "react-dom";
-import { briefSchema, kitSchema, LIMITS, type Brief, type KitRequest } from "@/lib/kit";
+import type { z } from "zod";
+import { briefSchema, detailSchema, LIMITS, titlesSchema, type Brief, type KitRequest } from "@/lib/kit";
 import { SAMPLES } from "@/lib/samples";
 import { initialSession, loadSession, reduce, saveSession } from "@/lib/session";
 import { FILM, play, runProjector, setSound } from "@/lib/sound";
@@ -24,9 +26,9 @@ import { strum } from "./title-card";
 
 const TONES = ["Cinematic", "Heartfelt", "Intriguing", "Playful", "Raw", "Understated"];
 const CONTROLS = "button, label, summary, textarea, input, select";
-const CLIENT_TIMEOUT_MS = 45_000;
+const CLIENT_TIMEOUT_MS = 125_000;
 
-async function requestKit(request: KitRequest, signal: AbortSignal) {
+async function ask<T>(schema: z.ZodType<T>, request: KitRequest, signal: AbortSignal): Promise<T> {
   let response: Response;
   let body: { error?: { message?: string } } | null;
   try {
@@ -40,8 +42,8 @@ async function requestKit(request: KitRequest, signal: AbortSignal) {
   } catch {
     throw new Error("Couldn't reach Cue. Check your connection and try again.");
   }
-  const kit = kitSchema.safeParse(body);
-  if (response.ok && kit.success) return kit.data;
+  const answer = schema.safeParse(body);
+  if (response.ok && answer.success) return answer.data;
   throw new Error(body?.error?.message ?? "Something went wrong on the server. Try again.");
 }
 
@@ -55,6 +57,7 @@ export function Workspace() {
   const [loud, setLoud] = useState(false);
   const [demo, setDemo] = useState<string | null>(null); // a sample's idea while it types itself in
   const demoTimer = useRef<ReturnType<typeof setInterval>>(undefined);
+  const [problem, setProblem] = useState<string | null>(null); // why the next description couldn't be written
   const request = useRef<AbortController | null>(null);
   const topicRef = useRef<HTMLTextAreaElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -127,6 +130,33 @@ export function Workspace() {
   const opened = sample === null ? undefined : SAMPLES[sample];
   const screen = kit ? "kit" : pending ? "loading" : "start"; // the old kit stays up while a new one is written
 
+  const place = samples.findIndex(({ index }) => index === sample); // of the open sample on the start screen
+
+  // Titles come first, because they are quick. Then each gets its description, the chosen one before the others.
+  const unwritten =
+    !kit || pending || problem || sample !== null
+      ? -1
+      : kit.details[selected]
+        ? kit.details.indexOf(null)
+        : selected;
+  const describe = useEffectEvent(async (index: number, signal: AbortSignal) => {
+    const valid = briefSchema.safeParse(brief);
+    const title = kit?.titles[index].trim();
+    if (!valid.success || !title) return setProblem("Give this title some words first.");
+    try {
+      const detail = await ask(detailSchema, { ...valid.data, title }, signal);
+      if (!signal.aborted) dispatch({ do: "detail", index, detail });
+    } catch (cause) {
+      if (!signal.aborted) setProblem((cause as Error).message);
+    }
+  });
+  useEffect(() => {
+    if (unwritten < 0) return;
+    const controller = new AbortController();
+    void describe(unwritten, controller.signal);
+    return () => controller.abort();
+  }, [unwritten, round]);
+
   // The projector runs while its light is on.
   useEffect(() => {
     runProjector(loud && film && screen !== "kit");
@@ -151,6 +181,7 @@ export function Workspace() {
   async function generate({ regenerate = false } = {}) {
     if (request.current) return;
     stopDemo();
+    setProblem(null);
 
     const valid = briefSchema.safeParse(brief);
     if (!valid.success) {
@@ -165,16 +196,16 @@ export function Workspace() {
     request.current = controller;
     if (kit) dispatch({ do: "request" });
     else go(() => dispatch({ do: "request" }));
-    setAnnouncement("Generating your kit.");
+    setAnnouncement("Writing your titles.");
     try {
       const avoid = regenerate ? kit?.titles : undefined;
-      const next = await requestKit({ ...valid.data, avoid }, controller.signal);
+      const { titles } = await ask(titlesSchema, { ...valid.data, avoid }, controller.signal);
       if (controller.signal.aborted) return;
       go(() => {
-        dispatch({ do: "succeed", kit: next });
+        dispatch({ do: "succeed", titles });
         setRound((count) => count + 1);
       });
-      setAnnouncement("Your kit is ready.");
+      setAnnouncement("Your titles are ready. The descriptions are being written.");
     } catch (cause) {
       if (controller.signal.aborted) return;
       setAnnouncement("");
@@ -343,10 +374,10 @@ export function Workspace() {
             <div className="gutter flex w-full flex-1 flex-col pt-12.5 pb-10 sm:pt-20">
               <h1 ref={headingRef} tabIndex={-1} className="display headline outline-none">
                 Writing <br className="lg:hidden" />
-                your kit
+                your titles
               </h1>
               <p className="mt-3 leading-snug sm:mt-8 sm:text-2xl">
-                Five titles, a description and hashtags. Up to 30 seconds.
+                Then a description and hashtags for each one.
               </p>
               <p className="idea">{brief.topic}</p>
             </div>
@@ -358,7 +389,18 @@ export function Workspace() {
               type={brief.type}
               kit={kit}
               selected={selected}
-              sample={opened && { name: `sample-${sample}`, picture: opened.picture }}
+              sample={opened && { name: `sample-${place}`, picture: opened.picture }}
+              problem={
+                problem && (
+                  <>
+                    <Problem>{problem}</Problem>
+                    <button type="button" onClick={() => setProblem(null)} className="btn tint -ml-3">
+                      <Icon name="refresh" />
+                      Try again
+                    </button>
+                  </>
+                )
+              }
               onSelect={(index) => dispatch({ do: "select", index })}
               onEdit={(edited) => dispatch({ do: "edit", kit: edited })}
             >
@@ -402,7 +444,7 @@ export function Workspace() {
                   Let’s name it.
                 </h1>
                 <p className="mt-2 leading-snug max-sm:text-[15px] sm:mt-5 sm:text-xl">
-                  Describe it, and Cue writes your YouTube titles, description and hashtags.
+                  Describe it, and Cue writes your YouTube titles, descriptions and hashtags.
                 </p>
 
                 <fieldset className="kinds mt-3 sm:mt-5">
@@ -509,7 +551,7 @@ export function Workspace() {
                     </div>
                   </details>
                   <p className="mb-3 text-[13px] leading-snug sm:text-sm xl:absolute xl:top-0 xl:right-0 xl:mb-0 xl:flex xl:h-13 xl:items-center">
-                    Your idea goes to an AI model through OpenRouter.
+                    Your idea goes to an open AI model.
                   </p>
                 </div>
 
@@ -528,13 +570,13 @@ export function Workspace() {
                 </h2>
                 <ul className="flex flex-1 flex-col">
                   {samples.map(({ name, topic, picture, index }, i) => (
-                    // Keyed by place, so a switch of kind updates the strips instead of rebuilding them.
+                    // Keyed and named by place, so a switch of kind updates the strips instead of rebuilding them.
                     <li
                       key={i}
                       style={{ "--poster": picture.ground } as CSSProperties}
                       className="strip relative isolate flex overflow-hidden"
                     >
-                      <ViewTransition name={`sample-${index}`} share="morph" default="none">
+                      <ViewTransition name={`sample-${i}`} share="morph" default="none">
                         <div className="absolute inset-0 -z-1 bg-(--poster)">
                           <Image
                             src={picture.image}

@@ -13,7 +13,7 @@ const gothic = Special_Gothic({ variable: "--font-gothic", subsets: ["latin"], a
 export const metadata: Metadata = {
   title: "Cue: YouTube release kits for songs and short films",
   description:
-    "Describe a song or short film and get editable YouTube titles, a description and hashtags.",
+    "Describe a song or short film and get five YouTube titles, each with its own description and hashtags.",
 };
 
 export const viewport: Viewport = { themeColor: "#a7d4e4" };

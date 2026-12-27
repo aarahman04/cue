@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { briefSchema, formatKit, kitSchema, requestSchema } from "./kit";
-import { parseKit } from "./openrouter";
+import { briefSchema, detailSchema, formatKit, requestSchema, titlesSchema } from "./kit";
+import { parseReply } from "./ollama";
 
-const kit = {
-  titles: ["One", "Two", "Three", "Four", "Five"],
+const titles = ["One", "Two", "Three", "Four", "Five"];
+const detail = {
   description: "A quiet film about a signal.",
   hashtags: ["#A", "#B", "#C", "#D", "#E", "#F", "#G", "#H"],
 };
@@ -32,38 +32,50 @@ describe("brief", () => {
 describe("kit", () => {
   it("normalises hashtags: prefix, spaces, punctuation, duplicates, count", () => {
     const hashtags = ["sci fi", "#SciFi", "##Short-Film", "#", "#Été", ..."abcdefghijkl"];
-    const result = kitSchema.parse({ ...kit, hashtags }).hashtags;
+    const result = detailSchema.parse({ ...detail, hashtags }).hashtags;
     expect(result.slice(0, 3)).toEqual(["#scifi", "#ShortFilm", "#Été"]);
     expect(result).toHaveLength(12);
   });
 
   it("flattens titles, drops angle brackets and extra titles", () => {
-    const titles = [" The <Last>\nSignal ", "Two", "Three", "Four", "Five", "Six"];
-    const result = kitSchema.parse({ ...kit, titles }).titles;
+    const messy = [" The <Last>\nSignal ", "Two", "Three", "Four", "Five", "Six"];
+    const result = titlesSchema.parse({ titles: messy }).titles;
     expect(result[0]).toBe("The Last Signal");
     expect(result).toHaveLength(5);
   });
 
+  it("drops hashtags repeated at the end of a description", () => {
+    const description = "Track #1 of the night.\n\n#SynthBallad #Été\n#NightFlight ";
+    expect(detailSchema.parse({ ...detail, description }).description).toBe("Track #1 of the night.");
+  });
+
   it.each([
-    ["too few titles", { ...kit, titles: ["One"] }],
-    ["repeated titles", { ...kit, titles: ["One", "one", "Three", "Four", "Five"] }],
-    ["a title over 100 characters", { ...kit, titles: ["x".repeat(101), "2", "3", "4", "5"] }],
-    ["a blank description", { ...kit, description: "  " }],
-    ["too few hashtags after cleanup", { ...kit, hashtags: Array(9).fill("#Same") }],
-    ["a missing field", { titles: kit.titles, description: kit.description }],
+    ["too few titles", ["One"]],
+    ["repeated titles", ["One", "one", "Three", "Four", "Five"]],
+    ["a title over 100 characters", ["x".repeat(101), "2", "3", "4", "5"]],
+  ])("rejects %s", (_, titles) => {
+    expect(titlesSchema.safeParse({ titles }).success).toBe(false);
+  });
+
+  it.each([
+    ["a blank description", { ...detail, description: "  " }],
+    ["a description that is only hashtags", { ...detail, description: "#A #B" }],
+    ["too few hashtags after cleanup", { ...detail, hashtags: Array(9).fill("#Same") }],
+    ["a missing field", { description: detail.description }],
   ])("rejects %s", (_, value) => {
-    expect(kitSchema.safeParse(value).success).toBe(false);
+    expect(detailSchema.safeParse(value).success).toBe(false);
   });
 
   it("parses fenced JSON and rejects prose or truncated JSON", () => {
-    expect(parseKit("```json\n" + JSON.stringify(kit) + "\n```")).toEqual(kit);
-    expect(() => parseKit("Sorry, I can't")).toThrow("invalid_output");
-    expect(() => parseKit(JSON.stringify(kit).slice(0, 60))).toThrow("invalid_output");
+    expect(parseReply(detailSchema, "```json\n" + JSON.stringify(detail) + "\n```")).toEqual(detail);
+    expect(() => parseReply(detailSchema, "Sorry, I can't")).toThrow("invalid_output");
+    expect(() => parseReply(detailSchema, JSON.stringify(detail).slice(0, 60))).toThrow("invalid_output");
   });
 
-  it("formats the selected title, description and hashtags as one block", () => {
-    expect(formatKit(kit, 1)).toBe(
-      "Two\n\nA quiet film about a signal.\n\n#A #B #C #D #E #F #G #H",
-    );
+  it("formats the selected title with its own description and hashtags", () => {
+    const own = { description: "Only for Two.", hashtags: ["#Two"] };
+    const kit = { titles, details: [detail, own, null, null, null] };
+    expect(formatKit(kit, 1)).toBe("Two\n\nOnly for Two.\n\n#Two");
+    expect(formatKit(kit, 2)).toBe("Three");
   });
 });

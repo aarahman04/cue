@@ -30,13 +30,16 @@ export const briefSchema = z.object({
   tone: detail,
 });
 
-/** `avoid` carries the titles already on screen, so a regeneration offers new angles. */
+/**
+ * Without a `title`, asks for five titles. With one, asks for that title's description and hashtags.
+ * `avoid` carries the titles already on screen, so a regeneration offers new angles.
+ */
 export const requestSchema = briefSchema.extend({
+  title: z.string().trim().min(1).max(LIMITS.title).optional(),
   avoid: z.array(z.string().max(LIMITS.title)).max(LIMITS.titles).optional(),
 });
 
-const oneLine = (text: string) =>
-  text.replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+const oneLine = (text: string) => text.replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
 
 function normaliseHashtags(tags: string[]) {
   const unique = new Map<string, string>();
@@ -48,8 +51,8 @@ function normaliseHashtags(tags: string[]) {
   return [...unique.values()].slice(0, LIMITS.maxHashtags);
 }
 
-/** Cleans up model output, then enforces the rules. YouTube rejects angle brackets. */
-export const kitSchema = z.object({
+/** Both schemas clean up model output, then enforce the rules. YouTube rejects angle brackets. */
+export const titlesSchema = z.object({
   titles: z
     .array(z.string())
     .transform((titles) => titles.map(oneLine).slice(0, LIMITS.titles))
@@ -58,14 +61,22 @@ export const kitSchema = z.object({
         .array(z.string().min(1).max(LIMITS.title))
         .length(LIMITS.titles)
         .refine(
-          (titles) =>
-            new Set(titles.map((t) => t.toLowerCase())).size === titles.length,
+          (titles) => new Set(titles.map((t) => t.toLowerCase())).size === titles.length,
           "Titles must be distinct",
         ),
     ),
+});
+
+export const detailSchema = z.object({
   description: z
     .string()
-    .transform((text) => text.replace(/[<>]/g, "").trim())
+    // Small models like to repeat the hashtags at the end.
+    .transform((text) =>
+      text
+        .replace(/[<>]/g, "")
+        .replace(/(\s*#[\p{L}\p{M}\p{N}_]+)+\s*$/u, "")
+        .trim(),
+    )
     .pipe(z.string().min(1).max(LIMITS.modelDescription)),
   hashtags: z
     .array(z.string())
@@ -75,10 +86,13 @@ export const kitSchema = z.object({
 
 export type Brief = z.infer<typeof briefSchema>;
 export type KitRequest = z.infer<typeof requestSchema>;
-export type Kit = z.infer<typeof kitSchema>;
+export type Detail = z.infer<typeof detailSchema>;
+/** Every title has its own description and hashtags, at the same place in `details`. Null until written. */
+export type Kit = { titles: string[]; details: (Detail | null)[] };
 
 export function formatKit(kit: Kit, selected: number) {
-  return [kit.titles[selected], kit.description, kit.hashtags.join(" ")]
+  const detail = kit.details[selected];
+  return [kit.titles[selected], detail?.description ?? "", detail?.hashtags.join(" ") ?? ""]
     .map((part) => part.trim())
     .filter(Boolean)
     .join("\n\n");

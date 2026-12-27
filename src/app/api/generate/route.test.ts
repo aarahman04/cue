@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 
 const KEY = "test-key-not-real";
-const kit = {
-  titles: ["One", "Two", "Three", "Four", "Five"],
+const kit = { titles: ["One", "Two", "Three", "Four", "Five"] };
+const detail = {
   description: "A quiet film about a signal.",
   hashtags: ["#A", "#B", "#C", "#D", "#E", "#F", "#G", "#H"],
 };
@@ -23,13 +23,14 @@ const send = (body: unknown, ip = `client-${client++}`, type = "application/json
   );
 const reply = (body: unknown, status = 200) =>
   provider.mockResolvedValueOnce(Response.json(body, { status }));
-const complete = (content: string | null, finish_reason = "stop") =>
-  reply({ choices: [{ finish_reason, message: { content } }] });
+const complete = (content: unknown) =>
+  reply({ message: { content: typeof content === "string" ? content : JSON.stringify(content) } });
 
 beforeEach(() => {
   vi.stubGlobal("fetch", provider);
-  vi.stubEnv("OPENROUTER_API_KEY", KEY);
-  vi.stubEnv("OPENROUTER_MODEL", "test/model");
+  vi.stubEnv("OLLAMA_API_KEY", "");
+  vi.stubEnv("OLLAMA_URL", "");
+  vi.stubEnv("OLLAMA_MODEL", "");
 });
 afterEach(() => {
   provider.mockReset();
@@ -38,19 +39,43 @@ afterEach(() => {
 });
 
 describe("POST /api/generate", () => {
-  it("returns a validated kit and sends the brief as data", async () => {
-    complete(JSON.stringify(kit));
+  it("asks the local model for titles and sends the brief as data", async () => {
+    complete(kit);
     const response = await send(brief);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(kit);
 
     const [url, init] = provider.mock.calls[0];
     const sent = JSON.parse(init!.body as string);
-    expect(url).toBe("https://openrouter.ai/api/v1/chat/completions");
-    expect(sent.model).toBe("test/model");
-    expect(sent.max_tokens).toBeGreaterThan(0);
+    expect(url).toBe("http://127.0.0.1:11434/api/chat");
+    expect(init!.headers).not.toHaveProperty("Authorization");
+    expect(sent.format.required).toEqual(["titles"]);
     expect(sent.messages[0].content).not.toContain(brief.topic);
     expect(JSON.parse(sent.messages[1].content)).toEqual(brief);
+  });
+
+  it("writes a description and hashtags for one title", async () => {
+    complete(detail);
+    const response = await send({ ...brief, title: "Signal From Home" });
+    expect(await response.json()).toEqual(detail);
+    const sent = JSON.parse(provider.mock.calls[0][1]!.body as string);
+    expect(sent.format.required).toEqual(["description", "hashtags"]);
+    expect(JSON.parse(sent.messages[1].content)).toEqual({ ...brief, title: "Signal From Home" });
+  });
+
+  it("uses Ollama's own servers when there is a key", async () => {
+    vi.stubEnv("OLLAMA_API_KEY", KEY);
+    complete(kit);
+    await send(brief);
+    const [url, init] = provider.mock.calls[0];
+    expect(url).toBe("https://ollama.com/api/chat");
+    expect(init!.headers).toHaveProperty("Authorization", `Bearer ${KEY}`);
+  });
+
+  it("tries once more when the model breaks the rules", async () => {
+    complete({ titles: ["One"] });
+    complete(kit);
+    expect(await (await send(brief)).json()).toEqual(kit);
   });
 
   it.each([
@@ -69,25 +94,21 @@ describe("POST /api/generate", () => {
     expect(provider).not.toHaveBeenCalled();
   });
 
-  it("reports a missing key without calling the provider", async () => {
-    vi.stubEnv("OPENROUTER_API_KEY", "");
+  it("says so when Ollama isn't running", async () => {
+    provider.mockRejectedValueOnce(new TypeError("fetch failed"));
     expect((await (await send(brief)).json()).error.code).toBe("misconfigured");
-    expect(provider).not.toHaveBeenCalled();
   });
 
   it.each([
-    [400, {}, "misconfigured"],
-    [401, {}, "misconfigured"],
-    [402, {}, "quota_reached"],
-    [402, { limit_source: "openrouter_in_flight_budget" }, "rate_limited"],
-    [403, { limit_source: "openrouter_key_limit" }, "quota_reached"],
-    [403, { reasons: ["violence"] }, "blocked"],
-    [408, {}, "timeout"],
-    [429, {}, "rate_limited"],
-    [502, {}, "provider_error"],
-    [503, {}, "provider_error"],
-  ])("maps provider %i %j to %s and hides the detail", async (code, metadata, expected) => {
-    reply({ error: { code, message: `secret detail ${KEY}`, metadata } }, code);
+    [401, "misconfigured"],
+    [402, "quota_reached"],
+    [404, "misconfigured"],
+    [408, "timeout"],
+    [429, "rate_limited"],
+    [500, "provider_error"],
+    [504, "timeout"],
+  ])("maps provider %i to %s and hides the detail", async (status, expected) => {
+    reply({ error: `secret detail ${KEY}` }, status);
     const response = await send(brief);
     const text = await response.text();
     expect(response.ok).toBe(false);
@@ -100,30 +121,21 @@ describe("POST /api/generate", () => {
     expect((await (await send(brief)).json()).error.code).toBe("provider_error");
   });
 
-  it("catches errors reported inside a 200", async () => {
-    reply({ error: { code: 429, message: "slow down" } });
-    expect((await (await send(brief)).json()).error.code).toBe("rate_limited");
-
-    reply({
-      choices: [
-        { finish_reason: "error", error: { code: 502 }, message: { content: JSON.stringify(kit) } },
-      ],
-    });
-    expect((await (await send(brief)).json()).error.code).toBe("provider_error");
-  });
-
   it.each([
-    ["empty output that ran out of tokens", null, "length"],
-    ["prose", "Here are some ideas!", "stop"],
-    ["a kit with too few titles", JSON.stringify({ ...kit, titles: ["One"] }), "stop"],
-  ])("never reports success for %s", async (_, content, reason) => {
-    complete(content, reason);
+    ["an empty answer", ""],
+    ["prose", "Here are some ideas!"],
+    ["too few titles", { titles: ["One"] }],
+  ])("never reports success for %s, twice", async (_, content) => {
+    complete(content);
+    complete(content);
     const response = await send(brief);
     expect(response.status).toBe(502);
     expect((await response.json()).error.code).toBe("invalid_output");
+    expect(provider).toHaveBeenCalledTimes(2);
   });
 
   it("separates timeouts from network failures", async () => {
+    vi.stubEnv("OLLAMA_API_KEY", KEY);
     provider.mockRejectedValueOnce(new DOMException("late", "TimeoutError"));
     expect((await send(brief)).status).toBe(504);
     provider.mockRejectedValueOnce(new TypeError("fetch failed"));
@@ -131,11 +143,11 @@ describe("POST /api/generate", () => {
   });
 
   it("limits repeat requests from one client", async () => {
-    for (let i = 0; i < 10; i++) {
-      complete(JSON.stringify(kit));
+    for (let i = 0; i < 60; i++) {
+      complete(kit);
       expect((await send(brief, "busy")).status).toBe(200);
     }
     expect((await send(brief, "busy")).status).toBe(429);
-    expect(provider).toHaveBeenCalledTimes(10);
+    expect(provider).toHaveBeenCalledTimes(60);
   });
 });

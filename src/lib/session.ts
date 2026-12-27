@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LIMITS, type Brief, type Kit } from "./kit";
+import { LIMITS, type Brief, type Detail, type Kit } from "./kit";
 
 /** `sample` says which kit written in advance this is, so it is never passed off as the AI's work. */
 export type Snapshot = { brief: Brief; kit: Kit; selected: number; sample: number | null };
@@ -36,7 +36,8 @@ type Action =
   | { do: "load"; saved: Pick<Session, "brief" | "kit" | "selected" | "sample"> }
   | { do: "brief"; change: Partial<Brief> }
   | { do: "request" }
-  | { do: "succeed"; kit: Kit }
+  | { do: "succeed"; titles: string[] }
+  | { do: "detail"; index: number; detail: Detail }
   | { do: "sample"; brief: Pick<Brief, "type" | "topic">; kit: Kit; sample: number }
   | { do: "fail"; error: Failure }
   | { do: "edit"; kit: Kit }
@@ -61,12 +62,16 @@ export function reduce(state: Session, action: Action): Session {
     case "succeed":
       return {
         ...state,
-        kit: action.kit,
+        kit: { titles: action.titles, details: action.titles.map(() => null) },
         selected: 0,
         sample: null,
         previous: snapshot(state),
         pending: false,
       };
+    case "detail":
+      return state.kit
+        ? { ...state, kit: { ...state.kit, details: state.kit.details.with(action.index, action.detail) } }
+        : state;
     case "sample":
       return {
         ...initialSession,
@@ -105,7 +110,7 @@ export function reduce(state: Session, action: Action): Session {
   }
 }
 
-const STORAGE_KEY = "cue:v1";
+const STORAGE_KEY = "cue:v2";
 
 // Looser than the API schemas, because people can save half-written edits.
 const savedSchema = z.object({
@@ -119,8 +124,9 @@ const savedSchema = z.object({
   kit: z
     .object({
       titles: z.array(z.string()).length(LIMITS.titles),
-      description: z.string(),
-      hashtags: z.array(z.string()),
+      details: z
+        .array(z.object({ description: z.string(), hashtags: z.array(z.string()) }).nullable())
+        .length(LIMITS.titles),
     })
     .nullable(),
   selected: z

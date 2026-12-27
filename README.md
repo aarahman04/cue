@@ -1,57 +1,112 @@
 # Cue
 
-Cue turns a rough idea for a song or short film into a YouTube release kit: five titles, a description and a set of hashtags, ready to edit and copy.
+Tell Cue about your song or short film. It suggests five YouTube titles, and writes a description and a set of hashtags for each one, using an open AI model that can run on your own computer for free.
 
 It is for the last ten minutes before an upload, when the work is finished and the text boxes are still empty.
 
-## What it does
-
-- Takes a song or short film idea. Mood, audience and tone are optional.
-- Returns 5 titles, 1 description and 8 to 12 hashtags from a real AI model.
-- Lets you edit every title and the description, with live character counts.
-- Sets the chosen title as a poster. Each of the five titles gets its own colours and drawing, made from the same five lines.
-- Turns the five lines into something to play. For a song they are strings: pull one, type or pick a title. For a film they are rays of light from a camera, and touching one sets off a shutter, a film winder, a clapperboard, a flash or a running reel, over a quiet projector. Sound is off until you switch it on.
-- Copies any title, the description, the hashtags, or the full kit as one block.
-- Opens six sample kits without an API key, three songs and three films. Each types its idea in, then opens the same screen as a real kit. They were written in advance and are labelled as samples, each with its own artwork.
-- Goes home from anywhere with the Cue logo, **Back** or the browser's own back button, with your words still there.
-- Regenerates with new angles, and can restore the kit it replaced, edits included.
-- Remembers your last brief and kit in your own browser. **Clear** empties the form.
-
-## Run it locally
-
-You need Node.js 22.12 or newer. The samples work straight away. To generate kits for your own ideas, you also need an [OpenRouter](https://openrouter.ai) API key.
-
-```bash
-npm install
-cp .env.example .env.local   # then add your key to .env.local
-npm run dev
-```
-
-Open http://localhost:3000.
-
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `OPENROUTER_API_KEY` | For live AI | Server-side key. It is never sent to the browser. |
-| `OPENROUTER_MODEL` | No | Any OpenRouter model that supports structured outputs and reasoning. Defaults to `~anthropic/claude-haiku-latest`, an alias for the newest Claude Haiku. |
-| `OPENROUTER_BASE_URL` | No | Points the server at a mock provider for testing. |
-
-## Check it
-
-```bash
-npm run lint
-npm run typecheck
-npm test
-npm run build
-```
-
-The tests replace the provider with a stub, so they need no key and cost nothing.
+![The song and film start screens, a finished kit, and the description and hashtags for one title](docs/desktop.jpg)
 
 ## How it works
 
+1. Choose **Song** or **Short film** and describe it in a sentence. Mood, tone and audience are optional.
+2. Press **Generate ideas**. Five titles arrive first, because they are quick to write.
+3. Pick a title. It becomes a poster, and its own description and hashtags appear below. Cue writes the one you picked first and fills in the others behind it.
+4. Edit anything, then copy one part or the full kit.
+
+No AI set up yet? Open one of the six finished examples, three songs and three films. They were written in advance and are labelled as samples.
+
+![Cue on a phone: titles, a description with hashtags, and the waiting screen](docs/phone.jpg)
+
+## Run it on your computer
+
+These steps are for Windows PowerShell. On a Mac or Linux, install [Node.js](https://nodejs.org) 22.12 or newer, [Git](https://git-scm.com) and [Ollama](https://ollama.com/download) from their websites, then start at step 3.
+
+**1. Install Node.js, Git and Ollama.** Ollama is the free program that runs AI models on your own computer.
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+winget install Git.Git
+winget install Ollama.Ollama
+```
+
+**2. Close PowerShell and open it again**, so it can find the new programs. Check Ollama:
+
+```powershell
+ollama --version
+```
+
+**3. Download the AI model.** It is about 6 GB, so this takes a while, but only once.
+
+```powershell
+ollama pull gemma4:e4b-it-qat
+```
+
+**4. Get Cue and start it.**
+
+```powershell
+git clone https://github.com/aarahman04/cue.git
+cd cue
+npm install
+npm run dev
+```
+
+**5. Open http://localhost:3000** and generate something. There is no key and no account, and your idea stays on your computer.
+
+### If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| "No AI model is connected" | Open the Ollama app, or run `ollama serve`. Then check that `ollama list` shows `gemma4:e4b-it-qat`. |
+| The first kit is slow | The model has to load into memory first. It then stays loaded for 15 minutes. |
+| Every kit is slow | Without a graphics card, the processor does all the work. See the timings below, or try a smaller model. |
+| "npm cannot be loaded because running scripts is disabled" | Use `npm.cmd` in place of `npm`. |
+
+### Choosing another model
+
+Copy `.env.example` to `.env.local` and set `OLLAMA_MODEL` to any name from `ollama list`, then restart Cue.
+
+Two models, compared on a laptop with an Intel i7-1255U, 16 GB of memory and no graphics card:
+
+| Model | Five titles | Each description | Quality |
+| --- | --- | --- | --- |
+| `gemma4:e4b-it-qat` (default) | 17 to 24 seconds | About 20 to 30 seconds | Specific, warm and shaped by the title |
+| `qwen3:1.7b` | About 8 seconds | About 12 seconds | Uneven. One description was just the title again |
+
+These are a few runs, not a benchmark. A computer with a graphics card should be much faster.
+
+| Variable | Purpose |
+| --- | --- |
+| `OLLAMA_MODEL` | The model to use. Defaults to `gemma4:e4b-it-qat`, or `gemma4:31b` when there is a key. |
+| `OLLAMA_API_KEY` | Only for a hosted copy. Uses the same open models on Ollama's servers. |
+| `OLLAMA_URL` | Only if Ollama runs at another address. |
+
+## Put it online
+
+A website can't reach the Ollama on your computer, so a hosted copy needs a key for Ollama's own servers. Without one, the site still works and shows the six examples.
+
+1. Import the repository at [vercel.com/new](https://vercel.com/new). The defaults are correct.
+2. Create a key at [ollama.com/settings/keys](https://ollama.com/settings/keys). Check what your Ollama plan includes first.
+3. In the Vercel project, add it as `OLLAMA_API_KEY`, mark it sensitive and redeploy. Visitors never see it and don't need their own.
+
+## Design choices, and why
+
+- **Two worlds, one app.** Songs are blue with flowing, swashed lettering. Films are yellow with lettering drawn from 1950s and 60s movie posters. You can tell where you are without reading a label, and switching sweeps one world across the other so nothing jumps.
+- **Five lines tie it together.** Music is written on five lines, so a song's idea is written on five strings that move and ring when you touch them. For a film, the same five lines become rays of light from an old camera, landing on the box where you type. They also draw the poster for each of the five titles.
+- **Sound fits the subject.** Songs pluck strings. Films have a projector, a shutter, a film winder, a clapperboard and a flash. Sound is off until you ask for it.
+- **The title leads.** A viewer meets the title first, so it gets the most space and is set like a poster. That lets you judge it as a title and not as a line in a list.
+- **Each title has its own copy.** "The City Got Smaller" and "Window Seat, Night Flight" promise different things, so one shared description would fit neither. Writing them separately also means you see titles in seconds and don't wait for everything.
+- **Examples show real subjects.** An astronaut, two fighting musicians, a night bus. You understand the result before you have written a word, and opening one plays out exactly like using your own idea.
+- **Few boxes, big targets.** The page is two halves with one clear button. Optional fields stay folded away. On a phone the halves stack and the copy button stays within reach.
+- **An open, local model.** It costs nothing to run, needs no account, and an unreleased song or film never has to leave your computer.
+
+It also works with a keyboard, respects reduced-motion settings, keeps your last kit in your browser, and lets the browser's back button do what you expect.
+
+## For developers
+
 ```
 src/app/api/generate/route.ts   POST endpoint: size limit, validation, rate limit, error responses
-src/lib/openrouter.ts           Prompt, provider call, provider error mapping
-src/lib/kit.ts                  Request and kit schemas (Zod), clean-up, copy format
+src/lib/ollama.ts               Prompts, model call, error mapping
+src/lib/kit.ts                  Request and answer schemas (Zod), clean-up, copy format
 src/lib/errors.ts               Every error code, status and user-facing message
 src/lib/samples.ts              The six sample kits, written in advance
 src/lib/session.ts              Workspace state and browser storage
@@ -62,27 +117,28 @@ src/components/                 Screens, kit panel, title poster, animated backd
 
 Built with Next.js (App Router), React, TypeScript, Tailwind CSS and Zod.
 
-The model is asked for structured JSON, but its answer is not trusted. The server cleans up small faults, such as a hashtag with a space, then rejects anything that breaks the rules. A bad answer becomes an error message, never a partial kit.
+```powershell
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
 
-## Deploy to Vercel
+The tests replace the model with a stub, so they don't need Ollama.
 
-1. In OpenRouter, create a separate key for the deployment and **give it a small credit limit**.
-2. Import the GitHub repository at [vercel.com/new](https://vercel.com/new). The defaults are correct.
-3. Add `OPENROUTER_API_KEY` as an environment variable and mark it sensitive. Visitors use the app without seeing the key or needing their own.
-4. Deploy, then generate one song kit and one film kit to confirm that the key works.
+The model's answer is never trusted. The server cleans up small faults, such as a hashtag with a space, and rejects anything that breaks the rules. It asks once more, and if that fails too you see an error and never a half-finished answer.
 
-## Security and limits
+## Limits
 
-- The credit limit on the OpenRouter key is the real spending cap. When it runs out, the app says so.
-- The app also allows 10 generations per client every 5 minutes. That count lives in memory, so separate server instances don't share it, and it resets on restart. It relies on the `X-Forwarded-For` header, which Vercel sets itself but which clients may be able to fake on other hosts. It slows casual overuse but is not a quota. For real traffic, use a shared store or a platform firewall rule.
-- There is no login. Anyone with the link can use the deployment's credit up to the cap.
-- Briefs are sent to OpenRouter and the model's provider. The app keeps no copy on the server and doesn't log briefs or provider messages.
-- The prompt tells the model not to invent credits, dates, awards or links, but models make mistakes. Read the copy before publishing.
+- AI makes mistakes. The prompt tells it not to invent names, dates, awards or links, but read the copy before you publish it.
+- The app allows 60 requests per visitor every 5 minutes, which is ten full kits. The count lives in memory, so it slows casual overuse but is not a real quota. A busy public site needs a shared store or a firewall rule.
+- A hosted copy has no login, so anyone with the link can use up its Ollama allowance.
+- On a hosted copy with a key, ideas are sent to Ollama's servers. The app itself keeps no copy on the server and doesn't log ideas.
 - The poster is a preview of the title, not a thumbnail file you can download.
 
 ## Credits
 
-Designed and built with substantial help from an AI coding assistant, Claude Code. It also wrote the six sample kits. Generated kits come from the configured AI model.
+Designed and built with substantial help from an AI coding assistant, Claude Code, which also wrote the six sample kits. The default model is [Gemma 4](https://ollama.com/library/gemma4) by Google, run with [Ollama](https://ollama.com).
 
 Songs are set in [Sansita Swashed](https://fonts.google.com/specimen/Sansita+Swashed), [Sansita](https://fonts.google.com/specimen/Sansita) Italic and [Alegreya Sans](https://fonts.google.com/specimen/Alegreya+Sans). Films are set in [Rakkas](https://fonts.google.com/specimen/Rakkas), based on the lettering of 1950s and 60s Egyptian movie posters, and [Special Gothic](https://fonts.google.com/specimen/Special+Gothic). They are all under the SIL Open Font License 1.1. Next.js downloads them at build time and serves them with the app.
 
