@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { LIMITS, type Brief, type Kit } from "./kit";
 
-export type Snapshot = { brief: Brief; kit: Kit; selected: number };
+/** `sample` marks a kit written in advance, so it is never passed off as the AI's work. */
+export type Snapshot = { brief: Brief; kit: Kit; selected: number; sample: boolean };
 
 type Failure = { field?: keyof Brief; message: string };
 
@@ -9,6 +10,7 @@ export type Session = {
   brief: Brief;
   kit: Kit | null;
   selected: number;
+  sample: boolean;
   /** The last kit that was replaced or cleared, with any edits, so it can be restored. */
   previous: Snapshot | null;
   pending: boolean;
@@ -21,23 +23,26 @@ export const initialSession: Session = {
   brief: emptyBrief,
   kit: null,
   selected: 0,
+  sample: false,
   previous: null,
   pending: false,
   error: null,
 };
 
 type Action =
-  | { do: "load"; saved: Pick<Session, "brief" | "kit" | "selected"> }
+  | { do: "load"; saved: Pick<Session, "brief" | "kit" | "selected" | "sample"> }
   | { do: "brief"; change: Partial<Brief> }
   | { do: "request" }
   | { do: "succeed"; kit: Kit }
+  | { do: "sample"; brief: Pick<Brief, "type" | "topic">; kit: Kit }
   | { do: "fail"; error: Failure }
   | { do: "edit"; kit: Kit }
   | { do: "select"; index: number }
   | { do: "restore" }
   | { do: "reset" };
 
-const snapshot = ({ brief, kit, selected }: Session) => (kit ? { brief, kit, selected } : null);
+const snapshot = ({ brief, kit, selected, sample }: Session) =>
+  kit ? { brief, kit, selected, sample } : null;
 
 export function reduce(state: Session, action: Action): Session {
   switch (action.do) {
@@ -48,7 +53,22 @@ export function reduce(state: Session, action: Action): Session {
     case "request":
       return { ...state, pending: true, error: null };
     case "succeed":
-      return { ...state, kit: action.kit, selected: 0, previous: snapshot(state), pending: false };
+      return {
+        ...state,
+        kit: action.kit,
+        selected: 0,
+        sample: false,
+        previous: snapshot(state),
+        pending: false,
+      };
+    case "sample":
+      return {
+        ...initialSession,
+        brief: { ...emptyBrief, ...action.brief },
+        kit: action.kit,
+        sample: true,
+        previous: snapshot(state),
+      };
     case "fail":
       return { ...state, pending: false, error: action.error };
     case "edit":
@@ -85,6 +105,7 @@ const savedSchema = z.object({
     .int()
     .min(0)
     .max(LIMITS.titles - 1),
+  sample: z.boolean().default(false),
 });
 
 export function loadSession() {
@@ -95,10 +116,10 @@ export function loadSession() {
   }
 }
 
-export function saveSession({ brief, kit, selected }: Session) {
+export function saveSession({ brief, kit, selected, sample }: Session) {
   try {
     if (!kit && !brief.topic) localStorage.removeItem(STORAGE_KEY);
-    else localStorage.setItem(STORAGE_KEY, JSON.stringify({ brief, kit, selected }));
+    else localStorage.setItem(STORAGE_KEY, JSON.stringify({ brief, kit, selected, sample }));
   } catch {
     // Storage is full or blocked. The app works without it.
   }

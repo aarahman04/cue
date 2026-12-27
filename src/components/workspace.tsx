@@ -1,32 +1,12 @@
 "use client";
 
-import Image, { type StaticImageData } from "next/image";
+import Image from "next/image";
 import { useEffect, useReducer, useRef, useState, type SubmitEvent } from "react";
 import { briefSchema, kitSchema, LIMITS, type Brief, type KitRequest } from "@/lib/kit";
+import { SAMPLES } from "@/lib/samples";
 import { initialSession, loadSession, reduce, saveSession } from "@/lib/session";
 import { Icon, TypeIcon } from "./icons";
 import { KitPanel } from "./kit-panel";
-import astronaut from "../../public/examples/astronaut.jpg";
-import brawl from "../../public/examples/brawl.jpg";
-import city from "../../public/examples/city.jpg";
-
-const EXAMPLES: (Pick<Brief, "type" | "topic"> & { image: StaticImageData })[] = [
-  {
-    type: "film",
-    topic: "A cinematic short about a lonely astronaut finding a signal from Earth.",
-    image: astronaut,
-  },
-  {
-    type: "song",
-    topic: "A slow synth ballad about the last look at your city from a night flight out.",
-    image: city,
-  },
-  {
-    type: "film",
-    topic: "A comedy short where two rival street musicians have to share one corner.",
-    image: brawl,
-  },
-];
 
 const TONES = ["Cinematic", "Heartfelt", "Intriguing", "Playful", "Raw", "Understated"];
 const CLIENT_TIMEOUT_MS = 45_000;
@@ -52,7 +32,7 @@ async function requestKit(request: KitRequest, signal: AbortSignal) {
 
 export function Workspace() {
   const [session, dispatch] = useReducer(reduce, initialSession);
-  const { brief, kit, selected, previous, pending, error } = session;
+  const { brief, kit, selected, sample, previous, pending, error } = session;
   const [ready, setReady] = useState(false);
   const [run, setRun] = useState(0); // replays the entrance when a different kit arrives
   const [announcement, setAnnouncement] = useState("");
@@ -132,9 +112,18 @@ export function Workspace() {
     topicRef.current?.focus();
   }
 
-  function fillExample({ type, topic }: (typeof EXAMPLES)[number]) {
-    dispatch({ do: "brief", change: { type, topic } });
-    topicRef.current?.focus();
+  function openSample({ type, topic, kit }: (typeof SAMPLES)[number]) {
+    revealResults.current = true;
+    dispatch({ do: "sample", brief: { type, topic }, kit });
+    setRun((count) => count + 1);
+    setAnnouncement("Sample kit opened.");
+    resultsRef.current?.focus();
+  }
+
+  function closeSample() {
+    dispatch({ do: "reset" });
+    setAnnouncement("Showing all samples.");
+    resultsRef.current?.focus();
   }
 
   const film = brief.type === "film";
@@ -312,7 +301,7 @@ export function Workspace() {
               tabIndex={-1}
               className="display scroll-mt-6 text-[2.4rem] outline-none"
             >
-              {kit ? "Your kit" : pending ? "Writing your kit" : "Or borrow an idea"}
+              {kit ? (sample ? "Sample kit" : "Your kit") : pending ? "Writing your kit" : "Or open a sample"}
             </h2>
             <div className="flex flex-wrap max-sm:-ml-3 sm:-mr-3">
               {previous && !pending && (
@@ -348,6 +337,17 @@ export function Workspace() {
             {announcement}
           </p>
 
+          {kit && sample && (
+            <div className="rise mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-[22px] bg-stock py-2 pr-2 pl-5">
+              <p className="min-w-0 flex-1 basis-64 py-1 font-medium">
+                Written in advance, not by live AI. For fresh results, choose Generate ideas.
+              </p>
+              <button type="button" onClick={closeSample} className="btn wipe max-sm:-ml-3">
+                See all samples
+              </button>
+            </div>
+          )}
+
           {kit ? (
             <KitPanel
               key={run}
@@ -362,11 +362,11 @@ export function Workspace() {
           ) : (
             <>
               <ul className="grid gap-x-6 gap-y-7 sm:grid-cols-2">
-                {EXAMPLES.map((example, index) => (
+                {SAMPLES.map((example, index) => (
                   <li key={example.topic} className={index === 0 ? "sm:row-span-2" : ""}>
                     <button
                       type="button"
-                      onClick={() => fillExample(example)}
+                      onClick={() => openSample(example)}
                       className="example flex h-full w-full flex-col rounded-[22px] text-left"
                     >
                       <span
@@ -392,6 +392,7 @@ export function Workspace() {
                             {example.type === "song" ? "Song: " : "Short film: "}
                           </span>
                           <span className="underline-in">{example.topic}</span>
+                          <span className="mt-1 block text-sm text-muted">Open sample kit</span>
                         </span>
                       </span>
                     </button>
@@ -399,7 +400,7 @@ export function Workspace() {
                 ))}
               </ul>
               <p className="mt-5 text-sm text-muted">
-                Picking one fills in the form. Nothing is sent until you choose Generate ideas.
+                Samples were written in advance, so they work without an API key.
               </p>
             </>
           )}

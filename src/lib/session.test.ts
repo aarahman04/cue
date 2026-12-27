@@ -27,3 +27,15 @@ it("restores the brief and kit after starting over", () => {
   expect(cleared).toMatchObject({ kit: null, brief: { topic: "" } });
   expect(reduce(cleared, { do: "restore" })).toMatchObject({ kit: first.kit, brief: first.brief });
 });
+
+it("labels a sample until the AI replaces it, and again when restored", () => {
+  const sample = reduce(first, {
+    do: "sample",
+    brief: { type: "film", topic: "Astronaut" },
+    kit: kit("sample"),
+  });
+  expect(sample).toMatchObject({ sample: true, previous: { kit: kit("first"), sample: false } });
+  const live = reduce(sample, { do: "succeed", kit: kit("live") });
+  expect(live.sample).toBe(false);
+  expect(reduce(live, { do: "restore" })).toMatchObject({ kit: kit("sample"), sample: true });
+});

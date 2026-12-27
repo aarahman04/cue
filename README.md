@@ -11,12 +11,13 @@ It is for the last ten minutes before an upload, when the work is finished and t
 - Lets you edit every title and the description, with live character counts.
 - Previews the chosen title, description and hashtags as a YouTube search result.
 - Copies any title, the description, the hashtags, or the full kit as one block.
+- Opens three sample kits without an API key. They were written in advance and are labelled as samples.
 - Regenerates with new angles, and can restore the kit it replaced, edits included.
 - Remembers your last brief and kit in your own browser. **Start over** clears them.
 
 ## Run it locally
 
-You need Node.js 22.12 or newer and an [OpenRouter](https://openrouter.ai) API key.
+You need Node.js 22.12 or newer. The three samples work straight away. To generate kits for your own ideas, you also need an [OpenRouter](https://openrouter.ai) API key.
 
 ```bash
 npm install
@@ -28,7 +29,7 @@ Open http://localhost:3000.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `OPENROUTER_API_KEY` | Yes | Server-side key. It is never sent to the browser. |
+| `OPENROUTER_API_KEY` | For live AI | Server-side key. It is never sent to the browser. |
 | `OPENROUTER_MODEL` | No | Any OpenRouter model that supports structured outputs and reasoning. Defaults to `~anthropic/claude-haiku-latest`, an alias for the newest Claude Haiku. |
 | `OPENROUTER_BASE_URL` | No | Points the server at a mock provider for testing. |
 
@@ -50,6 +51,7 @@ src/app/api/generate/route.ts   POST endpoint: size limit, validation, rate limi
 src/lib/openrouter.ts           Prompt, provider call, provider error mapping
 src/lib/kit.ts                  Request and kit schemas (Zod), clean-up, copy format
 src/lib/errors.ts               Every error code, status and user-facing message
+src/lib/samples.ts              The three sample kits, written in advance
 src/lib/session.ts              Workspace state and browser storage
 src/components/                 Brief form, kit panel, copy button
 ```
@@ -62,7 +64,7 @@ The model is asked for structured JSON, but its answer is not trusted. The serve
 
 1. In OpenRouter, create a separate key for the deployment and **give it a small credit limit**.
 2. Import the GitHub repository at [vercel.com/new](https://vercel.com/new). The defaults are correct.
-3. Add `OPENROUTER_API_KEY` as an environment variable and mark it sensitive.
+3. Add `OPENROUTER_API_KEY` as an environment variable and mark it sensitive. Visitors use the app without seeing the key or needing their own.
 4. Deploy, then generate one song kit and one film kit to confirm that the key works.
 
 ## Security and limits
@@ -76,7 +78,7 @@ The model is asked for structured JSON, but its answer is not trusted. The serve
 
 ## Credits
 
-Designed and built with substantial help from an AI coding assistant, Claude Code. Generated kits come from the configured AI model.
+Designed and built with substantial help from an AI coding assistant, Claude Code. It also wrote the three sample kits. Generated kits come from the configured AI model.
 
 The typefaces are [Sansita Swashed](https://fonts.google.com/specimen/Sansita+Swashed) for headings, [Gabarito](https://github.com/naipefoundry/gabarito) for everything else and, for writing about songs, [Shantell Sans](https://github.com/arrowtype/shantell-sans), all under the SIL Open Font License 1.1. Next.js downloads them at build time and serves them with the app.
 
