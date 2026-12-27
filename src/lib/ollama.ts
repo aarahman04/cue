@@ -176,12 +176,17 @@ export async function writeDetails(brief: KitRequest & { titles: string[] }, can
 }
 
 /** Loads the local model before it is needed, which can take 20 seconds. Hosted models are always ready. */
+let warming: Promise<unknown> | undefined;
 export async function warmUp() {
   const { key, url, model } = provider();
   if (key) return;
-  await fetch(`${url}/api/chat`, {
+  // Everyone who asks meanwhile shares one request.
+  warming ??= fetch(`${url}/api/chat`, {
     method: "POST",
     body: JSON.stringify({ model, messages: [], stream: false, keep_alive: KEEP_LOADED, options: OPTIONS }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
-  }).catch(() => {}); // the first real request reports any problem
+  })
+    .catch(() => {}) // the first real request reports any problem
+    .finally(() => (warming = undefined));
+  await warming;
 }

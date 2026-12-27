@@ -30,7 +30,10 @@ async function readRequest(request: Request) {
 }
 
 /** The start screen calls this, so a local model is loaded by the time an idea is written. */
-export async function GET() {
+export async function GET(request: Request) {
+  // Browsers say when another website is asking. It has no business loading a model here.
+  if (/^(cross|same)-site$/.test(request.headers.get("sec-fetch-site") ?? ""))
+    return new Response(null, { status: 403 });
   after(warmUp);
   return new Response(null, { status: 204 });
 }

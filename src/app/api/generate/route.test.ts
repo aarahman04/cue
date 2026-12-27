@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { POST } from "./route";
+import { warmUp } from "@/lib/ollama";
+import { GET, POST } from "./route";
+
+const after = vi.hoisted(() => vi.fn());
+vi.mock("next/server", () => ({ after }));
 
 const KEY = "test-key-not-real";
 const kit = { titles: ["One", "Two", "Three", "Four", "Five"] };
@@ -36,6 +40,24 @@ afterEach(() => {
   provider.mockReset();
   logged.mockClear();
   vi.unstubAllEnvs();
+});
+
+describe("GET /api/generate", () => {
+  const visit = (site: string) =>
+    GET(new Request("http://localhost/api/generate", { headers: { "sec-fetch-site": site } }));
+
+  it("loads the model for Cue's own page but not for another website", async () => {
+    expect((await visit("cross-site")).status).toBe(403);
+    expect(after).not.toHaveBeenCalled();
+    expect((await visit("same-origin")).status).toBe(204);
+    expect(after).toHaveBeenCalledOnce();
+  });
+
+  it("shares one request between everyone who asks at once", async () => {
+    reply({});
+    await Promise.all([warmUp(), warmUp(), warmUp()]);
+    expect(provider).toHaveBeenCalledOnce();
+  });
 });
 
 describe("POST /api/generate", () => {
