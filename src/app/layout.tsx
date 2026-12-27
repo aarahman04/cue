@@ -1,12 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Sans } from "next/font/google";
+import { Libre_Franklin } from "next/font/google";
 import "./globals.css";
 
-const instrument = Instrument_Sans({
-  variable: "--font-instrument",
-  subsets: ["latin"],
-  axes: ["wdth"],
-});
+const franklin = Libre_Franklin({ variable: "--font-franklin", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Cue: YouTube release kits for songs and short films",
@@ -14,12 +10,12 @@ export const metadata: Metadata = {
     "Describe a song or short film and get editable YouTube titles, a description and hashtags.",
 };
 
-export const viewport: Viewport = { themeColor: "#1b1e24" };
+export const viewport: Viewport = { themeColor: "#f5bf2f" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={instrument.variable}>
-      <body className="bg-ink font-sans text-base leading-normal text-paper antialiased">
+    <html lang="en" className={franklin.variable}>
+      <body className="bg-white font-sans text-base leading-normal text-ink antialiased">
         {children}
       </body>
     </html>

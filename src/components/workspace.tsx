@@ -1,23 +1,29 @@
 "use client";
 
+import Image, { type StaticImageData } from "next/image";
 import { useEffect, useReducer, useRef, useState, type SubmitEvent } from "react";
 import { briefSchema, kitSchema, LIMITS, type Brief, type KitRequest } from "@/lib/kit";
 import { initialSession, loadSession, reduce, saveSession } from "@/lib/session";
-import { Icon } from "./icons";
 import { KitPanel } from "./kit-panel";
+import astronaut from "../../public/examples/astronaut.jpg";
+import brawl from "../../public/examples/brawl.jpg";
+import city from "../../public/examples/city.jpg";
 
-const EXAMPLES: Pick<Brief, "type" | "topic">[] = [
+const EXAMPLES: (Pick<Brief, "type" | "topic"> & { image: StaticImageData })[] = [
   {
     type: "film",
     topic: "A cinematic short about a lonely astronaut finding a signal from Earth.",
+    image: astronaut,
   },
   {
     type: "song",
-    topic: "A slow synth ballad about driving home the night before moving away for good.",
+    topic: "A slow synth ballad about the last look at your city from a night flight out.",
+    image: city,
   },
   {
     type: "film",
     topic: "A comedy short where two rival street musicians have to share one corner.",
+    image: brawl,
   },
 ];
 
@@ -123,176 +129,172 @@ export function Workspace() {
     topicRef.current?.focus();
   }
 
-  function fillExample(example: (typeof EXAMPLES)[number]) {
-    dispatch({ do: "brief", change: example });
+  function fillExample({ type, topic }: (typeof EXAMPLES)[number]) {
+    dispatch({ do: "brief", change: { type, topic } });
     topicRef.current?.focus();
   }
 
-  const requestError = error && !error.field && (
-    <div role="alert" className="rounded-md border border-bad/60 px-4 py-3 text-bad">
-      {error.message}
-    </div>
-  );
+  const film = brief.type === "film";
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
-      <header className="flex h-16 items-center justify-between border-b border-line">
-        <p className="display flex items-center gap-2 text-2xl">
-          <span className="cue-mark" aria-hidden="true" />
-          Cue
-        </p>
-        {(kit || brief.topic || extras > 0 || pending) && (
-          <button type="button" onClick={startOver} className="btn btn-quiet -mr-3 text-muted">
-            Start over
-          </button>
-        )}
-      </header>
-
-      <main className="grid gap-10 py-6 lg:grid-cols-[38fr_62fr] lg:gap-12 lg:py-8">
-        <div className="min-w-0 lg:sticky lg:top-6 lg:self-start">
-          <h1 className="display text-4xl leading-[1.05] text-balance sm:text-[2.75rem]">
-            From rough idea to ready to upload
-          </h1>
-          <p className="mt-3 text-muted">
-            Describe a song or short film. Cue writes the YouTube titles, description and hashtags.
-          </p>
-
-          <form onSubmit={submit} noValidate className="mt-5 space-y-4">
-            <fieldset>
-              <legend className="mb-1.5 text-sm font-medium">What are you releasing?</legend>
-              <div className="grid grid-cols-2 gap-1 rounded-md border border-edge bg-well p-1">
-                {(["song", "film"] as const).map((type) => (
-                  <label
-                    key={type}
-                    className="flex min-h-11 items-center justify-center rounded text-muted transition-colors hover:text-paper has-checked:bg-line has-checked:font-medium has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-amber"
-                  >
-                    <input
-                      type="radio"
-                      name="type"
-                      value={type}
-                      checked={brief.type === type}
-                      onChange={() => dispatch({ do: "brief", change: { type } })}
-                      className="sr-only"
-                    />
-                    {type === "song" ? "Song" : "Short film"}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <div>
-              <div className="mb-1.5 flex justify-between gap-3 text-sm">
-                <label htmlFor="topic" className="font-medium">
-                  The idea or working title
-                </label>
-                <span
-                  className={`${brief.topic.length > LIMITS.topic ? "text-bad" : "text-muted"}`}
-                >
-                  {brief.topic.length}/{LIMITS.topic}
-                </span>
-              </div>
-              <textarea
-                ref={topicRef}
-                id="topic"
-                rows={4}
-                value={brief.topic}
-                placeholder={
-                  brief.type === "song"
-                    ? "What is the song about, and how does it sound?"
-                    : "What happens in the film, and how does it feel?"
-                }
-                aria-required="true"
-                aria-invalid={error?.field === "topic"}
-                aria-describedby={error?.field === "topic" ? "topic-error" : undefined}
-                onChange={(event) =>
-                  dispatch({ do: "brief", change: { topic: event.target.value } })
-                }
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void generate();
-                }}
-                className="field block resize-y"
-              />
-              {error?.field === "topic" && (
-                <p id="topic-error" role="alert" className="mt-1.5 text-sm text-bad">
-                  {error.message}
-                </p>
-              )}
-            </div>
-
-            <details className="group rounded-md border border-line">
-              <summary className="flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-medium marker:content-none">
-                <span>
-                  Mood, audience and tone{" "}
-                  <span className="font-normal text-muted">
-                    {extras ? `(${extras} set)` : "(optional)"}
-                  </span>
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="text-lg text-muted transition-transform group-open:rotate-45"
-                >
-                  +
-                </span>
-              </summary>
-              <div className="grid gap-3 px-3 pt-1 pb-3 sm:grid-cols-2">
-                <Detail
-                  id="mood"
-                  label="Mood"
-                  placeholder="Wistful, tense"
-                  value={brief.mood}
-                  onChange={(mood) => dispatch({ do: "brief", change: { mood } })}
-                />
-                <div>
-                  <label htmlFor="tone" className="mb-1.5 block text-sm font-medium">
-                    Tone of the copy
-                  </label>
-                  <select
-                    id="tone"
-                    value={brief.tone}
-                    onChange={(event) =>
-                      dispatch({ do: "brief", change: { tone: event.target.value } })
-                    }
-                    className="field"
-                  >
-                    <option value="">No preference</option>
-                    {TONES.map((tone) => (
-                      <option key={tone}>{tone}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="sm:col-span-2">
-                  <Detail
-                    id="audience"
-                    label="Audience"
-                    placeholder="Science fiction fans"
-                    value={brief.audience}
-                    onChange={(audience) => dispatch({ do: "brief", change: { audience } })}
-                  />
-                </div>
-              </div>
-            </details>
-
-            <button type="submit" aria-disabled={pending} className="btn btn-primary w-full">
-              {pending ? "Generating…" : "Generate ideas"}
+    <div data-type={brief.type} className="lg:grid lg:grid-cols-[38fr_62fr]">
+      <div className="bg-stock px-5 pt-3 pb-8 transition-colors sm:px-10 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:[scrollbar-color:var(--color-ink)_transparent] lg:[scrollbar-width:thin]">
+        <header className="flex min-h-11 items-center justify-between">
+          <p className="display text-2xl">Cue</p>
+          {(kit || brief.topic || extras > 0 || pending) && (
+            <button type="button" onClick={startOver} className="text-btn">
+              Start over
             </button>
-            {requestError}
-            <p className="text-sm text-muted">
-              Your brief goes to an AI model through OpenRouter. Check the copy before you publish.
-            </p>
-          </form>
-        </div>
+          )}
+        </header>
 
-        <section aria-labelledby="results-heading" aria-busy={pending} className="min-w-0">
-          <div className="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h1 className="display mt-6 text-[clamp(2.75rem,4.5vw,4.5rem)] lg:mt-10">
+          {film ? "Got a film?" : "Got a song?"}
+          <br />
+          Let’s name it.
+        </h1>
+        <p className="mt-4 max-w-[40ch] text-lg leading-snug">
+          Tell Cue what it’s about. You get YouTube titles, a description and hashtags back.
+        </p>
+
+        <form onSubmit={submit} noValidate className="mt-6 max-w-xl">
+          <fieldset className="flex gap-7">
+            <legend className="sr-only">What are you releasing?</legend>
+            {(["song", "film"] as const).map((type) => (
+              <label key={type} className="flex min-h-11 items-center gap-2.5 text-lg font-bold">
+                <input
+                  type="radio"
+                  name="type"
+                  value={type}
+                  checked={brief.type === type}
+                  onChange={() => dispatch({ do: "brief", change: { type } })}
+                  className="sr-only"
+                />
+                <span className="tick" aria-hidden="true" />
+                {type === "song" ? "Song" : "Short film"}
+              </label>
+            ))}
+          </fieldset>
+
+          <div className="mt-3">
+            <div className="mb-1.5 flex items-baseline justify-between gap-3">
+              <label htmlFor="topic" className="font-bold">
+                The idea or working title
+              </label>
+              <span
+                className={`text-sm ${brief.topic.length > LIMITS.topic ? "font-bold underline" : ""}`}
+              >
+                {brief.topic.length}/{LIMITS.topic}
+              </span>
+            </div>
+            <textarea
+              ref={topicRef}
+              id="topic"
+              rows={4}
+              value={brief.topic}
+              placeholder={
+                film
+                  ? "What happens in the film, and how does it feel?"
+                  : "What is the song about, and how does it sound?"
+              }
+              aria-required="true"
+              aria-invalid={error?.field === "topic"}
+              aria-describedby={error?.field === "topic" ? "topic-error" : undefined}
+              onChange={(event) => dispatch({ do: "brief", change: { topic: event.target.value } })}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void generate();
+              }}
+              className="field block resize-y"
+            />
+            {error?.field === "topic" && (
+              <p id="topic-error" role="alert" className="mt-2 bg-white px-3 py-2 text-bad">
+                {error.message}
+              </p>
+            )}
+          </div>
+
+          <details className="mt-1">
+            <summary className="text-btn marker:content-none">
+              Mood, audience and tone {extras ? `(${extras} set)` : "(optional)"}
+            </summary>
+            <div className="grid gap-3 pt-1 pb-4 sm:grid-cols-2">
+              <Detail
+                id="mood"
+                label="Mood"
+                placeholder="Wistful, tense"
+                value={brief.mood}
+                onChange={(mood) => dispatch({ do: "brief", change: { mood } })}
+              />
+              <div>
+                <label htmlFor="tone" className="mb-1.5 block font-bold">
+                  Tone of the copy
+                </label>
+                <select
+                  id="tone"
+                  value={brief.tone}
+                  onChange={(event) =>
+                    dispatch({ do: "brief", change: { tone: event.target.value } })
+                  }
+                  className="field"
+                >
+                  <option value="">No preference</option>
+                  {TONES.map((tone) => (
+                    <option key={tone}>{tone}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <Detail
+                  id="audience"
+                  label="Audience"
+                  placeholder="Science fiction fans"
+                  value={brief.audience}
+                  onChange={(audience) => dispatch({ do: "brief", change: { audience } })}
+                />
+              </div>
+            </div>
+          </details>
+
+          <button
+            type="submit"
+            aria-disabled={pending}
+            className="btn mt-2 min-h-14 w-full text-lg"
+          >
+            {pending ? "Generating…" : "Generate ideas"}
+          </button>
+          {error && !error.field && (
+            <p role="alert" className="mt-3 bg-white px-3 py-2 text-bad">
+              {error.message}
+            </p>
+          )}
+          <p className="mt-3 text-sm">
+            Your brief goes to an AI model through OpenRouter. Check the copy before you publish.
+          </p>
+        </form>
+      </div>
+
+      <main
+        aria-labelledby="results-heading"
+        aria-busy={pending}
+        className="min-w-0 px-5 py-8 sm:px-10 lg:px-14 lg:py-10"
+      >
+        <div className="mx-auto max-w-[820px]">
+          <div className="mb-5 flex min-h-11 flex-wrap items-center justify-between gap-x-6">
             <h2
               ref={resultsRef}
               id="results-heading"
               tabIndex={-1}
-              className="display scroll-mt-4 text-3xl outline-none"
+              className="display scroll-mt-6 text-[2rem] outline-none"
             >
-              Publishing kit
+              {kit ? (
+                "Your kit"
+              ) : pending ? (
+                <span className="caret">Writing your kit</span>
+              ) : (
+                "Or borrow an idea"
+              )}
             </h2>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-x-6">
               {previous && !pending && (
                 <button
                   type="button"
@@ -301,9 +303,8 @@ export function Workspace() {
                     setAnnouncement("Previous kit restored.");
                     resultsRef.current?.focus({ preventScroll: true });
                   }}
-                  className="btn btn-quiet"
+                  className="text-btn"
                 >
-                  <Icon name="undo" />
                   Restore previous
                 </button>
               )}
@@ -312,13 +313,8 @@ export function Workspace() {
                   type="button"
                   aria-disabled={pending}
                   onClick={() => void generate({ regenerate: true })}
-                  className="btn"
+                  className="text-btn"
                 >
-                  {pending ? (
-                    <span className="cue-mark cueing" aria-hidden="true" />
-                  ) : (
-                    <Icon name="refresh" />
-                  )}
                   {pending ? "Regenerating…" : "Regenerate"}
                 </button>
               )}
@@ -339,34 +335,34 @@ export function Workspace() {
           ) : pending ? (
             <Loading />
           ) : (
-            <div className="rounded-lg border border-line p-4 sm:p-6">
-              <p className="max-w-[52ch]">
-                You’ll get five titles, a description and a set of hashtags here, all ready to edit
-                and copy.
-              </p>
-              <h3 className="mt-6 mb-2 font-medium">Start from an example</h3>
-              <ul className="divide-y divide-line border-y border-line">
-                {EXAMPLES.map((example) => (
-                  <li key={example.topic}>
+            <>
+              <ul className="grid gap-x-6 gap-y-7 sm:grid-cols-2 sm:grid-rows-[auto_1fr]">
+                {EXAMPLES.map((example, index) => (
+                  <li key={example.topic} className={index === 0 ? "sm:row-span-2" : ""}>
                     <button
                       type="button"
                       onClick={() => fillExample(example)}
-                      className="flex min-h-11 w-full gap-4 py-3 text-left transition-colors hover:text-amber"
+                      className="group block w-full text-left"
                     >
-                      <span className="w-20 shrink-0 text-muted">
-                        {example.type === "song" ? "Song" : "Short film"}
+                      <Image
+                        src={example.image}
+                        alt=""
+                        sizes="(width < 40rem) 100vw, 400px"
+                        className="w-full max-sm:aspect-[8/5] max-sm:object-cover max-sm:object-[50%_12%]"
+                      />
+                      <span className="mt-2.5 block leading-snug decoration-1 underline-offset-4 group-hover:underline">
+                        <b>{example.type === "song" ? "Song." : "Film."}</b> {example.topic}
                       </span>
-                      <span>{example.topic}</span>
                     </button>
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-sm text-muted">
-                This fills in the brief. Nothing is sent until you choose Generate ideas.
+              <p className="mt-7 text-sm text-muted">
+                Picking one fills in the form. Nothing is sent until you choose Generate ideas.
               </p>
-            </div>
+            </>
           )}
-        </section>
+        </div>
       </main>
     </div>
   );
@@ -381,7 +377,7 @@ function Detail(props: {
 }) {
   return (
     <div>
-      <label htmlFor={props.id} className="mb-1.5 block text-sm font-medium">
+      <label htmlFor={props.id} className="mb-1.5 block font-bold">
         {props.label}
       </label>
       <input
@@ -398,19 +394,15 @@ function Detail(props: {
 
 function Loading() {
   return (
-    <div className="rounded-lg border border-line p-4 sm:p-6">
-      <p className="flex items-center gap-3">
-        <span className="cue-mark cueing text-xl" aria-hidden="true" />
-        Writing your kit. This can take up to 30 seconds.
-      </p>
-      <div className="mt-6 divide-y divide-line border-y border-line" aria-hidden="true">
-        {[72, 58, 80, 64, 50].map((width) => (
-          <div key={width} className="flex h-14 items-center gap-4">
-            <span className="h-8 w-6 shrink-0 rounded-[50%] border border-line" />
-            <span className="h-3 rounded-sm bg-line" style={{ width: `${width}%` }} />
+    <>
+      <p className="text-lg">This can take up to 30 seconds.</p>
+      <div className="mt-6" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((line) => (
+          <div key={line} className="flex h-16 items-center border-b border-ink">
+            <span className="tick" />
           </div>
         ))}
       </div>
-    </div>
+    </>
   );
 }

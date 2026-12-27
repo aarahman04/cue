@@ -16,18 +16,25 @@ export function KitPanel({ kit, selected, onSelect, onEdit }: Props) {
     });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-12">
       <Preview kit={kit} selected={selected} />
 
       <fieldset>
-        <legend className="display mb-1 text-xl">Titles</legend>
-        <p className="mb-2 text-sm text-muted">Pick one for the kit. Click any title to edit it.</p>
-        <ol className="divide-y divide-line border-y border-line">
+        <legend className="display text-2xl">Titles</legend>
+        <p className="mt-1.5 mb-3 text-muted">
+          Pick one for the kit. To change a title or the description, select it and type.
+        </p>
+        <ol className="border-t border-ink">
           {kit.titles.map((title, index) => {
             const long = title.length > LIMITS.titleTarget;
             return (
-              <li key={index} className="flex items-start gap-1 py-1.5">
-                <label className="group flex size-11 shrink-0 items-center justify-center">
+              <li
+                key={index}
+                className={`flex items-start gap-3 border-b border-ink py-2 pr-3 transition-colors ${
+                  selected === index ? "bg-stock" : ""
+                }`}
+              >
+                <label className="flex size-11 shrink-0 items-center justify-center">
                   <input
                     type="radio"
                     name="title"
@@ -35,36 +42,28 @@ export function KitPanel({ kit, selected, onSelect, onEdit }: Props) {
                     onChange={() => onSelect(index)}
                     className="sr-only"
                   />
-                  <span className="sr-only">Use title</span>
-                  <span
-                    className={`flex h-8 w-6 items-center justify-center rounded-[50%] border text-sm font-semibold transition-colors group-has-focus-visible:outline-2 group-has-focus-visible:outline-offset-2 group-has-focus-visible:outline-amber ${
-                      selected === index
-                        ? "border-amber bg-amber text-ink"
-                        : "border-edge text-muted group-hover:border-paper group-hover:text-paper"
-                    }`}
-                  >
-                    {index + 1}
-                  </span>
+                  <span className="sr-only">Use title {index + 1}</span>
+                  <span className="tick" aria-hidden="true" />
                 </label>
-                <div className="grow flex-1 font-medium" data-value={title}>
-                  <textarea
-                    rows={1}
-                    value={title}
-                    maxLength={LIMITS.title}
-                    aria-label={`Title ${index + 1}`}
-                    aria-describedby={`count-${index}`}
-                    onClick={() => onSelect(index)}
-                    onChange={(event) => editTitle(index, event.target.value)}
-                  />
+                <div className="min-w-0 flex-1">
+                  <div
+                    className="grow text-xl leading-snug font-bold tracking-tight"
+                    data-value={title}
+                  >
+                    <textarea
+                      rows={1}
+                      value={title}
+                      maxLength={LIMITS.title}
+                      aria-label={`Title ${index + 1}`}
+                      aria-describedby={`count-${index}`}
+                      onClick={() => onSelect(index)}
+                      onChange={(event) => editTitle(index, event.target.value)}
+                    />
+                  </div>
+                  <p id={`count-${index}`} className={long ? "pb-1 text-sm" : "sr-only"}>
+                    {title.length} characters{long && ", so YouTube may cut it off"}
+                  </p>
                 </div>
-                <span
-                  id={`count-${index}`}
-                  className={`w-12 shrink-0 pt-3 text-right text-sm leading-tight ${long ? "text-amber" : "text-muted"}`}
-                >
-                  {title.length}
-                  <span className="sr-only"> of {LIMITS.title} characters</span>
-                  {long && <span className="block">long</span>}
-                </span>
                 <CopyButton text={title} what={`title ${index + 1}`} />
               </li>
             );
@@ -73,13 +72,13 @@ export function KitPanel({ kit, selected, onSelect, onEdit }: Props) {
       </fieldset>
 
       <section aria-labelledby="description-heading">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <h3 id="description-heading" className="display text-xl">
+        <div className="flex items-center justify-between gap-3 border-b border-ink">
+          <h3 id="description-heading" className="display text-2xl">
             Description
           </h3>
           <CopyButton text={kit.description} what="description" label="Copy description" />
         </div>
-        <div className="grow rounded-md border border-line bg-panel" data-value={kit.description}>
+        <div className="grow mt-2 max-w-[68ch] text-lg" data-value={kit.description}>
           <textarea
             value={kit.description}
             maxLength={LIMITS.description}
@@ -90,18 +89,15 @@ export function KitPanel({ kit, selected, onSelect, onEdit }: Props) {
       </section>
 
       <section aria-labelledby="hashtags-heading">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <h3 id="hashtags-heading" className="display text-xl">
+        <div className="flex items-center justify-between gap-3 border-b border-ink">
+          <h3 id="hashtags-heading" className="display text-2xl">
             Hashtags
           </h3>
           <CopyButton text={kit.hashtags.join(" ")} what="hashtags" label="Copy hashtags" />
         </div>
-        <ul className="flex flex-wrap gap-2">
+        <ul className="mt-4 flex max-w-[68ch] flex-wrap gap-x-4 gap-y-1 text-lg">
           {kit.hashtags.map((tag) => (
-            <li
-              key={tag}
-              className="rounded border border-line bg-panel px-2 py-1 text-sm wrap-anywhere"
-            >
+            <li key={tag} className="wrap-anywhere">
               {tag}
             </li>
           ))}
@@ -113,20 +109,16 @@ export function KitPanel({ kit, selected, onSelect, onEdit }: Props) {
 
 function Preview({ kit, selected }: { kit: Kit; selected: number }) {
   return (
-    <section
-      aria-labelledby="preview-heading"
-      className="rounded-lg border border-line bg-panel p-3 sm:p-4"
-    >
+    <section aria-labelledby="preview-heading">
       <h3 id="preview-heading" className="sr-only">
         Preview as a YouTube search result
       </h3>
-      <div className="flex gap-3 sm:gap-4">
-        <div className="relative flex aspect-video w-28 shrink-0 items-center justify-center self-start rounded bg-well text-xs text-muted sm:w-52 sm:text-sm">
+      <div className="flex gap-4 sm:gap-5">
+        <div className="flex aspect-video w-32 shrink-0 items-end self-start bg-stock p-2 text-sm leading-tight font-bold transition-colors sm:w-72 sm:p-3 sm:text-base">
           Your thumbnail
-          <span className="cue-mark absolute top-1.5 right-1.5 text-xs sm:top-3 sm:right-3 sm:text-base" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 leading-snug sm:text-lg font-medium wrap-anywhere">
+          <p className="line-clamp-2 leading-snug font-medium wrap-anywhere sm:text-lg">
             {kit.titles[selected] || "Untitled"}
           </p>
           <p className="mt-1.5 line-clamp-2 text-sm text-muted wrap-anywhere">{kit.description}</p>
@@ -135,15 +127,13 @@ function Preview({ kit, selected }: { kit: Kit; selected: number }) {
           </p>
         </div>
       </div>
-      <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted">
-          How title {selected + 1} could look in search. Long text gets cut off.
-        </p>
+      <div className="mt-4 flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted">Roughly how it could look in YouTube search.</p>
         <CopyButton
           text={formatKit(kit, selected)}
           what="full kit"
           label="Copy full kit"
-          className="btn-primary shrink-0 sm:min-w-40"
+          className="btn sm:min-w-44"
         />
       </div>
     </section>

@@ -78,6 +78,16 @@ The model is asked for structured JSON, but its answer is not trusted. The serve
 
 Designed and built with substantial help from an AI coding assistant, Claude Code. Generated kits come from the configured AI model.
 
-The typeface is [Instrument Sans](https://github.com/Instrument/instrument-sans), under the SIL Open Font License 1.1. Next.js downloads it at build time and serves it with the app. The icons were drawn for this project.
+The typeface is [Libre Franklin](https://github.com/impallari/Libre-Franklin), under the SIL Open Font License 1.1. Next.js downloads it at build time and serves it with the app.
+
+The look borrows from recording tape boxes: one flat colour per box, heavy type and a printed label with tick boxes. Songs are yellow and films are coral.
+
+The example pictures are in the public domain:
+
+- Astronaut: NASA, [S84-27031](https://images.nasa.gov/details/S84-27031), 1984. Cropped.
+- City at night: NASA, [ISS040-E-091208](https://images.nasa.gov/details/iss040e091208), 2014. Cropped.
+- Street musicians: Georges de La Tour, *The Musicians' Brawl*, 1620s, J. Paul Getty Museum, [via Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Georges_de_La_Tour_-_Rixe_de_musiciens_-_Google_Art_Project.jpg).
+
+NASA and the Getty do not endorse this project.
 
 Cue is independent and is not affiliated with YouTube or Google.

@@ -2,25 +2,30 @@
 
 @theme {
   --color-*: initial;
-  --color-ink: #1b1e24;
-  --color-panel: #22262e;
-  --color-well: #15181d;
-  --color-line: #3a414d;
-  --color-edge: #737d8e; /* control outlines: 3:1 against every surface */
-  --color-paper: #f1ece2;
-  --color-muted: #acb2bd;
-  --color-amber: #e5a84b;
-  --color-good: #8fcf9f;
-  --color-bad: #f3a093;
-  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --color-white: #fff;
+  --color-ink: #1d1914;
+  --color-muted: #625d55;
+  --color-edge: #857f76; /* control outlines on white: over 3:1 */
+  --color-line: #dcd9d4;
+  --color-bad: #a81c0c;
+  --font-sans: var(--font-franklin), "Franklin Gothic Medium", "Helvetica Neue", Arial, sans-serif;
   --default-transition-duration: 140ms;
+}
+
+/* Tape stock was sorted by the colour of its box. Here songs are yellow and films are coral. */
+@theme inline {
+  --color-stock: var(--stock);
+}
+[data-type] {
+  --stock: #f5bf2f;
+}
+[data-type="film"] {
+  --stock: #ff8266;
 }
 
 @layer base {
   html {
-    color-scheme: dark;
     scrollbar-gutter: stable;
-    background: var(--color-ink);
     -webkit-text-size-adjust: 100%;
   }
   button,
@@ -29,34 +34,25 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--color-amber);
+    outline: 3px solid var(--color-ink);
     outline-offset: 2px;
   }
   ::placeholder {
     color: var(--color-muted);
-    opacity: 0.85;
+    opacity: 1;
   }
   ::selection {
-    background: var(--color-amber);
-    color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-white);
   }
 }
 
 @layer components {
-  /* Condensed cut, after the credit block on a film poster. */
   .display {
-    font-stretch: 75%;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-
-  /* The oval burned into a frame's top corner to cue the next reel. */
-  .cue-mark {
-    display: inline-block;
-    width: 0.5em;
-    height: 0.72em;
-    border-radius: 50%;
-    background: var(--color-amber);
+    font-weight: 900;
+    letter-spacing: -0.035em;
+    word-spacing: 0.1em;
+    line-height: 0.94;
   }
 
   .btn {
@@ -64,46 +60,64 @@
     min-height: 44px;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    border: 1px solid var(--color-edge);
-    border-radius: 6px;
-    padding: 0 14px;
-    font-weight: 500;
-    transition: background-color, border-color, color;
-    transition-duration: 140ms;
+    background: var(--color-ink);
+    padding: 0 20px;
+    color: var(--color-white);
+    font-weight: 700;
   }
   .btn:hover {
-    background: var(--color-line);
-  }
-  .btn-primary {
-    border-color: var(--color-amber);
-    background: var(--color-amber);
-    color: var(--color-ink);
-    font-weight: 600;
-  }
-  .btn-primary:hover {
-    border-color: var(--color-paper);
-    background: var(--color-paper);
-  }
-  .btn-quiet {
-    border-color: transparent;
+    background: #443d34;
   }
   .btn[aria-disabled="true"] {
     cursor: progress;
-    opacity: 0.65;
+  }
+
+  .text-btn {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .text-btn:hover {
+    text-decoration-thickness: 3px;
   }
 
   .field {
     width: 100%;
     min-height: 44px;
-    border: 1px solid var(--color-edge);
-    border-radius: 6px;
-    background: var(--color-well);
+    border: 1px solid var(--color-ink);
+    border-radius: 0;
+    background: var(--color-white);
     padding: 10px 12px;
     font-size: 16px; /* below 16px, iOS zooms the page on focus */
   }
   .field[aria-invalid="true"] {
-    border-color: var(--color-bad);
+    box-shadow: inset 0 0 0 2px var(--color-bad);
+  }
+
+  /* The tick box printed on a tape label, crossed rather than ticked. */
+  .tick {
+    display: block;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    border: 1.5px solid var(--color-ink);
+    background: var(--color-white);
+  }
+  input:checked ~ .tick {
+    background:
+      linear-gradient(45deg, transparent 44%, var(--color-ink) 44% 56%, transparent 56%),
+      linear-gradient(-45deg, transparent 44%, var(--color-ink) 44% 56%, transparent 56%),
+      var(--color-white);
+  }
+  input:focus-visible ~ .tick {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
   }
 
   /* A hidden copy of the text sizes the grid cell, so the textarea never scrolls. */
@@ -123,27 +137,29 @@
     overflow: hidden;
     overflow-wrap: anywhere;
     resize: none;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    padding: 9px 10px;
+    padding: 8px 0;
     font: inherit;
+    letter-spacing: inherit;
   }
-  .grow > textarea:hover {
-    border-color: var(--color-line);
-  }
-  .grow > textarea:focus {
-    border-color: var(--color-edge);
-    background: var(--color-well);
+  .grow > textarea:focus-visible {
+    outline-offset: 4px;
   }
 }
 
-@keyframes cue {
+@keyframes caret {
   50% {
-    opacity: 0.2;
+    opacity: 0;
   }
 }
-.cueing {
-  animation: cue 1s steps(2, jump-none) infinite;
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 0.09em;
+  height: 0.8em;
+  margin-left: 0.08em;
+  vertical-align: -0.06em;
+  background: currentColor;
+  animation: caret 1s steps(1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -152,5 +168,12 @@
   ::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  input:checked ~ .tick {
+    background: CanvasText;
+    forced-color-adjust: none;
   }
 }
