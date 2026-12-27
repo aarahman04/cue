@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import {
   startTransition,
   useEffect,
@@ -8,17 +9,18 @@ import {
   useRef,
   useState,
   ViewTransition,
+  type CSSProperties,
   type SubmitEvent,
 } from "react";
 import { flushSync } from "react-dom";
 import { briefSchema, kitSchema, LIMITS, type Brief, type KitRequest } from "@/lib/kit";
 import { SAMPLES } from "@/lib/samples";
 import { initialSession, loadSession, reduce, saveSession } from "@/lib/session";
-import { playString, setSound } from "@/lib/sound";
+import { FILM, play, runProjector, setSound } from "@/lib/sound";
 import { Icon, TypeIcon } from "./icons";
 import { KitPanel } from "./kit-panel";
 import { Stage } from "./stage";
-import { Art, posterLook, strum } from "./title-card";
+import { strum } from "./title-card";
 
 const TONES = ["Cinematic", "Heartfelt", "Intriguing", "Playful", "Raw", "Understated"];
 const CONTROLS = "button, label, summary, textarea, input, select";
@@ -124,6 +126,11 @@ export function Workspace() {
   const extras = [brief.mood, brief.audience, brief.tone].filter((value) => value?.trim()).length;
   const opened = sample === null ? undefined : SAMPLES[sample];
   const screen = kit ? "kit" : pending ? "loading" : "start"; // the old kit stays up while a new one is written
+
+  // The projector runs while its light is on.
+  useEffect(() => {
+    runProjector(loud && film && screen !== "kit");
+  }, [loud, film, screen]);
 
   // The browser's own back and forward buttons work too: leaving the start screen adds one step.
   useEffect(() => {
@@ -260,8 +267,10 @@ export function Workspace() {
   function toggleSound() {
     setSound(!loud);
     setLoud(!loud);
-    // A strum, so it's clear what was switched on.
-    if (!loud) [4, 3, 2, 1, 0].forEach((string, i) => setTimeout(playString, 60 + i * 70, string, 0.6, film));
+    if (loud) return;
+    // Something to hear straight away, so it's clear what was switched on.
+    if (film) setTimeout(play, 60, "film", FILM.clapper, 0.8);
+    else [4, 3, 2, 1, 0].forEach((string, i) => setTimeout(play, 60 + i * 70, "song", string, 0.6));
   }
 
   return (
@@ -287,7 +296,13 @@ export function Workspace() {
             onClick={toggleSound}
             aria-pressed={loud}
             aria-label="Sound"
-            title={loud ? "Turn sound off" : "Turn sound on and play the strings"}
+            title={
+              loud
+                ? "Turn sound off"
+                : film
+                  ? "Turn sound on and start the projector"
+                  : "Turn sound on and play the strings"
+            }
             className="btn tint"
           >
             <Icon key={String(loud)} name={loud ? "sound" : "mute"} className="pop size-5" />
@@ -343,12 +358,7 @@ export function Workspace() {
               type={brief.type}
               kit={kit}
               selected={selected}
-              sample={
-                opened && {
-                  art: samples.findIndex(({ index }) => index === sample),
-                  name: `sample-${sample}`,
-                }
-              }
+              sample={opened && { name: `sample-${sample}`, picture: opened.picture }}
               onSelect={(index) => dispatch({ do: "select", index })}
               onEdit={(edited) => dispatch({ do: "edit", kit: edited })}
             >
@@ -498,7 +508,7 @@ export function Workspace() {
                       />
                     </div>
                   </details>
-                  <p className="mb-3 text-[13px] leading-snug sm:text-sm lg:absolute lg:top-0 lg:right-0 lg:mb-0 lg:flex lg:h-13 lg:items-center">
+                  <p className="mb-3 text-[13px] leading-snug sm:text-sm xl:absolute xl:top-0 xl:right-0 xl:mb-0 xl:flex xl:h-13 xl:items-center">
                     Your idea goes to an AI model through OpenRouter.
                   </p>
                 </div>
@@ -517,39 +527,40 @@ export function Workspace() {
                   Or see a finished {brief.type} example
                 </h2>
                 <ul className="flex flex-1 flex-col">
-                  {samples.map(({ name, topic, index }, i) => {
-                    const { colours, drawing } = posterLook(brief.type, i);
-                    return (
-                      // Keyed by place, so a switch of kind updates the strips instead of rebuilding them.
-                      <li
-                        key={i}
-                        data-poster={colours}
-                        className="strip relative isolate flex overflow-hidden"
+                  {samples.map(({ name, topic, picture, index }, i) => (
+                    // Keyed by place, so a switch of kind updates the strips instead of rebuilding them.
+                    <li
+                      key={i}
+                      style={{ "--poster": picture.ground } as CSSProperties}
+                      className="strip relative isolate flex overflow-hidden"
+                    >
+                      <ViewTransition name={`sample-${index}`} share="morph" default="none">
+                        <div className="absolute inset-0 -z-1 bg-(--poster)">
+                          <Image
+                            src={picture.image}
+                            alt=""
+                            fill
+                            preload
+                            sizes="(width < 64rem) 70vw, 32vw"
+                            className="strip-picture"
+                            style={{ objectPosition: picture.strip }}
+                          />
+                        </div>
+                      </ViewTransition>
+                      <button
+                        type="button"
+                        onClick={() => openSample(index)}
+                        onPointerEnter={(event) => strum(event.currentTarget.parentElement!, brief.type)}
+                        style={{ viewTransitionName: `strip-${index}` }}
+                        className="strip-text words flex w-full items-center px-4 py-3 text-left sm:px-8"
                       >
-                        <ViewTransition name={`sample-${index}`} share="morph" default="none">
-                          <div className="strip-art absolute inset-0 -z-1 bg-(--poster)">
-                            <Art drawing={drawing} className="absolute inset-y-0 right-0 h-full w-1/2" />
-                          </div>
-                        </ViewTransition>
-                        <button
-                          type="button"
-                          onClick={() => openSample(index)}
-                          onPointerEnter={(event) => strum(event.currentTarget.parentElement!, brief.type)}
-                          style={{ viewTransitionName: `strip-${index}` }}
-                          className="strip-text words flex w-full items-center px-4 py-3 text-left sm:px-8"
-                        >
-                          <span className="w-1/2 pr-3">
-                            <span className="display block text-2xl text-balance sm:text-[2.6rem]">
-                              {name}
-                            </span>
-                            <span className="mt-2 block leading-snug text-balance max-sm:hidden">
-                              {topic}
-                            </span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
+                        <span className="w-1/2 pr-3">
+                          <span className="display block text-2xl text-balance sm:text-[2.6rem]">{name}</span>
+                          <span className="mt-2 block leading-snug text-balance max-sm:hidden">{topic}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
                 </ul>
               </section>
             </div>

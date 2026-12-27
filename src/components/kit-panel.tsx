@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { formatKit, LIMITS, type Brief, type Kit } from "@/lib/kit";
+import type { Picture } from "@/lib/samples";
 import { CopyButton } from "./copy-button";
 import { Tick } from "./icons";
 import { TitleCard } from "./title-card";
@@ -8,8 +9,8 @@ type Props = {
   type: Brief["type"];
   kit: Kit;
   selected: number;
-  /** Set for a sample: where its poster starts among the five, and the strip it grows out of. */
-  sample?: { art: number; name: string };
+  /** Set for a sample: its artwork, and the strip its poster grows out of. */
+  sample?: { name: string; picture: Picture };
   onSelect: (index: number) => void;
   onEdit: (kit: Kit) => void;
   /** The heading and actions above the titles. */
@@ -27,7 +28,7 @@ export function KitPanel({ type, kit, selected, sample, onSelect, onEdit, childr
   return (
     <>
       <div className="split max-sm:pt-12.5 sm:max-lg:pt-20">
-        <TitleCard type={type} title={title} art={selected + (sample?.art ?? 0)} sample={sample?.name} />
+        <TitleCard type={type} title={title} art={selected} sample={sample} />
 
         <section aria-labelledby="titles-heading" className="panel pt-3 pb-7 lg:pt-18 lg:pb-6">
           {children}

@@ -10,9 +10,9 @@ It is for the last ten minutes before an upload, when the work is finished and t
 - Returns 5 titles, 1 description and 8 to 12 hashtags from a real AI model.
 - Lets you edit every title and the description, with live character counts.
 - Sets the chosen title as a poster. Each of the five titles gets its own colours and drawing, made from the same five lines.
-- Lets you play the five lines like strings. Pull one, type or pick a title. Sound is off until you switch it on.
+- Turns the five lines into something to play. For a song they are strings: pull one, type or pick a title. For a film they are rays of light from a camera, and touching one sets off a shutter, a film winder, a clapperboard, a flash or a running reel, over a quiet projector. Sound is off until you switch it on.
 - Copies any title, the description, the hashtags, or the full kit as one block.
-- Opens six sample kits without an API key, three songs and three films. Each types its idea in, then opens the same screen as a real kit. They were written in advance and are labelled as samples.
+- Opens six sample kits without an API key, three songs and three films. Each types its idea in, then opens the same screen as a real kit. They were written in advance and are labelled as samples, each with its own artwork.
 - Goes home from anywhere with the Cue logo, **Back** or the browser's own back button, with your words still there.
 - Regenerates with new angles, and can restore the kit it replaced, edits included.
 - Remembers your last brief and kit in your own browser. **Clear** empties the form.
@@ -55,7 +55,8 @@ src/lib/kit.ts                  Request and kit schemas (Zod), clean-up, copy fo
 src/lib/errors.ts               Every error code, status and user-facing message
 src/lib/samples.ts              The six sample kits, written in advance
 src/lib/session.ts              Workspace state and browser storage
-src/lib/sound.ts                Plucked-string sound, made in the browser
+src/lib/sound.ts                Strings, camera and projector sounds, made in the browser
+src/art/                        Artwork for the six samples
 src/components/                 Screens, kit panel, title poster, animated backdrop, copy button
 ```
 
@@ -88,5 +89,16 @@ Songs are set in [Sansita Swashed](https://fonts.google.com/specimen/Sansita+Swa
 Most icons and the mouse pointers are from [Phosphor Icons](https://phosphoricons.com) (MIT). The clapperboard, speaker, tick and text cursor were drawn for this project.
 
 Songs are blue and films are yellow. The blue is Pale King's Blue from Sanzo Wada's 1930s *A Dictionary of Color Combinations*, using the value in [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT).
+
+The sample artwork is in the public domain or free of copyright (CC0). All of it is cropped and some is recoloured:
+
+- Lonely astronaut: NASA, [S84-27017](https://images.nasa.gov/details/s84-27017), 1984.
+- Rival buskers: Georges de La Tour, *The Musicians' Brawl*, 1620s, J. Paul Getty Museum, [via Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Georges_de_La_Tour_-_Rixe_de_musiciens_-_Google_Art_Project.jpg).
+- The last bus: [West Croydon Bus Station at night](https://commons.wikimedia.org/wiki/File:SL7_West_Croydon_Bus_Station_-_Night_-_March_2024.jpg), 2024. The destination sign was changed and the number plate and brand names were covered.
+- Night flight ballad: NASA, [ISS040-E-091208](https://images.nasa.gov/details/iss040e091208), 2014.
+- Kitchen radio: Nilo Velez, [WordPress Photo Directory](https://wordpress.org/photos/photo/49565c2ce1/).
+- First band practice: Nilo Velez, [WordPress Photo Directory](https://wordpress.org/photos/photo/7086659866/).
+
+NASA, the Getty and the photographers do not endorse this project.
 
 Cue is independent and is not affiliated with YouTube or Google.

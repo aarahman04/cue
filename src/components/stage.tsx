@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import type { Brief } from "@/lib/kit";
-import { playString } from "@/lib/sound";
+import { FILM, play } from "@/lib/sound";
 
 type Line = { x1: number; y1: number; x2: number; y2: number; width: number };
 type Screen = "start" | "loading" | "kit";
@@ -11,7 +11,7 @@ type Point = { x: number; y: number };
 const LINES = [0, 1, 2, 3, 4];
 const HARMONICS = [1, 2, 3, 4, 5];
 
-/** Where the five lines rest: ruled lines to write a song on, a projector beam for a film, rules under a kit's titles. */
+/** Where the five lines rest: ruled lines to write a song on, rays from a camera for a film, rules under a kit's titles. */
 function restingLines(canvas: HTMLCanvasElement, screen: Screen, film: boolean): Line[] {
   const w = canvas.clientWidth;
   const h = Math.min(window.innerHeight, canvas.clientHeight);
@@ -43,15 +43,9 @@ function restingLines(canvas: HTMLCanvasElement, screen: Screen, film: boolean):
   const { offsetTop: top, offsetHeight: height } = writing;
   const edge = document.querySelector<HTMLElement>("[data-panel]")?.offsetWidth ?? w;
   if (film) {
-    // From a projector at the right, down onto the top edge of the screen.
-    const left = writing.offsetLeft;
-    return LINES.map((i) => ({
-      x1: left + ((edge - left) * i * 0.86) / 4,
-      y1: top + 2,
-      x2: edge,
-      y2: w < 640 ? 70 : h * 0.14,
-      width: 2,
-    }));
+    // The right-hand ends follow the camera's lens. The left-hand ends fan out along the top of the screen.
+    const { offsetLeft: left, offsetWidth: width } = writing;
+    return LINES.map((i) => ({ x1: left + (width * i) / 4, y1: top + 2, x2: edge, y2: 100, width: 1.5 }));
   }
   const rule = height / LINES.length;
   return LINES.map((i) => {
@@ -59,6 +53,13 @@ function restingLines(canvas: HTMLCanvasElement, screen: Screen, film: boolean):
     return { x1: -20, y1: y, x2: w + 20, y2: y, width: weight(i) };
   });
 }
+
+/** Dust drifting in the light: how far along the beam, how far across it, and its own pace. */
+const DUST = Array.from({ length: 44 }, (_, i) => ({
+  along: (i * 0.618) % 1,
+  across: (i * 0.414) % 1,
+  pace: 0.012 + ((i * 7) % 5) * 0.004,
+}));
 
 const heightAt = (line: Line, x: number) =>
   line.y1 + ((line.y2 - line.y1) * (x - line.x1)) / (line.x2 - line.x1);
@@ -73,10 +74,12 @@ function filledLines(area: HTMLTextAreaElement) {
   return Math.round(lines);
 }
 
-/** The coloured backdrop and its five lines. Pull one and it twangs; typing and choosing pluck them too. */
+/** The coloured backdrop and its five lines. For a song they are strings: pull one and it twangs. For a film
+    they are rays of light from a camera: touch one and it flares. Typing and choosing play them too. */
 export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const lines = useRef<Line[] | null>(null); // survives a change of screen, so the lines travel
+  const camera = useRef<HTMLDivElement>(null);
   const beam = useRef(0);
   const shown = useRef(type);
 
@@ -87,18 +90,22 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
     if (!canvas || !context) return;
 
     const film = type === "film";
+    const rays = film && screen !== "kit";
+    const glow = LINES.map(() => 0);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const reach = screen === "kit" ? 9 : screen === "loading" ? 60 : 34; // how far a line stretches before it slips
     const swings = LINES.map(() => ({ size: 0, at: 0.5, age: 0 }));
     let targets = restingLines(canvas, screen, film);
-    // A switch of kind is swept in whole, so the lines are already in place. A song's strings then ring.
+    // A switch of kind is swept in whole, so the lines are already in place. Then the strings ring, or the rays flare.
     const switched = shown.current !== type;
     shown.current = type;
     if (switched) {
       lines.current = null;
       beam.current = film ? 1 : 0;
     }
-    const ringing = switched && !film ? LINES.map((i) => setTimeout(() => pluck(i, 9), 260 + i * 70)) : [];
+    const ringing = switched
+      ? LINES.map((i) => setTimeout(() => (film ? flare(i) : pluck(i, 9)), 260 + i * 70))
+      : [];
     let frame = 0;
     let last = 0;
     let nextStrum = 0;
@@ -135,15 +142,22 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
       last = now;
       const glide = still ? 1 : 1 - Math.exp(-seconds * 8);
       const playing = screen === "loading" && !still;
-      let moving = playing;
+      let moving = playing || rays; // dust never settles
 
       if (playing && now > nextStrum) {
         const i = [0, 2, 4, 1, 3, 2][strum++ % 6];
-        pluck(i, film ? 14 : 34 + ((strum * 11) % 26), 0.2 + ((strum * 0.31) % 0.6));
+        if (film) flare(i);
+        else pluck(i, 34 + ((strum * 11) % 26), 0.2 + ((strum * 0.31) % 0.6));
         nextStrum = now + 260;
       }
 
       const current = (lines.current ??= targets.map((line) => ({ ...line })));
+      const { offsetLeft = 0, offsetTop = 0, offsetWidth = 0, offsetHeight = 0 } = camera.current ?? {};
+      const lens = { x: offsetLeft + offsetWidth * 0.139, y: offsetTop + offsetHeight * 0.833 };
+      if (rays) {
+        for (const lines of [current, targets])
+          for (const line of lines) [line.x2, line.y2] = [lens.x, lens.y];
+      }
       const light = film ? 1 : 0;
       beam.current += (light - beam.current) * glide;
       if (Math.abs(light - beam.current) > 0.004) moving = true;
@@ -155,6 +169,7 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
           line[key] += gap * glide;
           if (Math.abs(gap) > 0.1) moving = true;
         }
+        glow[i] *= Math.exp(-seconds * 3.2);
         const swing = swings[i];
         swing.age += seconds;
         if (swing.size * Math.exp(-swing.age * 2.5) > 0.2) moving = true;
@@ -166,7 +181,61 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
       context.clearRect(0, 0, canvas.width, canvas.height);
       context.fillStyle = context.strokeStyle = "#fff";
 
-      if (beam.current > 0.01) {
+      if (rays) {
+        const [first, last] = [current[0], current[4]];
+        const reach = Math.max(...current.map(({ x1, y1 }) => Math.hypot(x1 - lens.x, y1 - lens.y)));
+        const fade = context.createRadialGradient(lens.x, lens.y, 0, lens.x, lens.y, reach);
+        fade.addColorStop(0, "#fff");
+        fade.addColorStop(0.3, "rgb(255 255 255 / 0.72)");
+        fade.addColorStop(1, "rgb(255 255 255 / 0.4)");
+        context.fillStyle = context.strokeStyle = fade;
+        const lamp = beam.current * (still ? 1 : 0.95 + 0.05 * Math.sin(now / 170) * Math.sin(now / 410));
+        for (const i of [0, 1, 2, 3]) {
+          context.globalAlpha =
+            lamp * Math.min(1, (i % 2 ? 0.42 : 0.74) + 0.5 * Math.max(glow[i], glow[i + 1]));
+          context.beginPath();
+          context.moveTo(lens.x, lens.y);
+          context.lineTo(current[i].x1, current[i].y1);
+          context.lineTo(current[i + 1].x1, current[i + 1].y1);
+          context.fill();
+        }
+        current.forEach((line, i) => {
+          context.globalAlpha = lamp;
+          context.lineWidth = 1.5 + glow[i] * 4;
+          context.beginPath();
+          context.moveTo(lens.x, lens.y);
+          context.lineTo(line.x1, line.y1);
+          context.stroke();
+        });
+        // The hot spot at the lens.
+        const size = offsetWidth * 0.34;
+        const halo = context.createRadialGradient(lens.x, lens.y, 0, lens.x, lens.y, size);
+        halo.addColorStop(0, "#fff");
+        halo.addColorStop(0.35, "rgb(255 255 255 / 0.75)");
+        halo.addColorStop(1, "rgb(255 255 255 / 0)");
+        context.fillStyle = halo;
+        context.globalAlpha = lamp;
+        context.fillRect(lens.x - size, lens.y - size, size * 2, size * 2);
+
+        context.fillStyle = "#fff";
+        for (const speck of still ? [] : DUST) {
+          const along = (speck.along + (now / 1000) * speck.pace) % 1;
+          const across = speck.across + 0.05 * Math.sin(now / 1900 + speck.along * 20);
+          const x = first.x1 + (last.x1 - first.x1) * across;
+          const y = first.y1 + (last.y1 - first.y1) * across;
+          context.globalAlpha = lamp * Math.sin(Math.PI * along) * 0.95;
+          context.beginPath();
+          context.arc(
+            lens.x + (x - lens.x) * along,
+            lens.y + (y - lens.y) * along,
+            0.9 + speck.pace * 60,
+            0,
+            Math.PI * 2,
+          );
+          context.fill();
+        }
+        context.globalAlpha = 1;
+      } else if (beam.current > 0.01) {
         // Alternate gaps are lit, so the beam reads as light coming through.
         for (const i of [0, 1, 2, 3]) {
           const [a, b] = [current[i], current[i + 1]];
@@ -181,19 +250,20 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
         context.globalAlpha = 1;
       }
 
-      current.forEach((line, i) => {
-        const steps = swings[i].size || held === i ? 72 : 1;
-        context.lineWidth = line.width;
-        context.beginPath();
-        for (let step = 0; step <= steps; step++) {
-          const along = step / steps;
-          context.lineTo(
-            line.x1 + (line.x2 - line.x1) * along,
-            line.y1 + (line.y2 - line.y1) * along + bend(i, along),
-          );
-        }
-        context.stroke();
-      });
+      if (!rays)
+        current.forEach((line, i) => {
+          const steps = swings[i].size || held === i ? 72 : 1;
+          context.lineWidth = line.width;
+          context.beginPath();
+          for (let step = 0; step <= steps; step++) {
+            const along = step / steps;
+            context.lineTo(
+              line.x1 + (line.x2 - line.x1) * along,
+              line.y1 + (line.y2 - line.y1) * along + bend(i, along),
+            );
+          }
+          context.stroke();
+        });
 
       if (moving && !still) wake();
       else last = 0;
@@ -202,9 +272,15 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
       frame ||= requestAnimationFrame(draw);
     }
 
-    function pluck(i: number, size: number, at = 0.3) {
+    function flare(i: number) {
+      if (still) return;
+      glow[i] = 1;
+      wake();
+    }
+    function pluck(i: number, size: number, at = 0.3, sound = i) {
       const amount = Math.min(reach, size);
-      playString(i, amount / reach, film);
+      play(type, sound, amount / reach);
+      if (rays) return flare(i);
       if (still) return;
       swings[i] = { size: amount, at, age: 0 };
       wake();
@@ -221,12 +297,13 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
 
     function onInput({ target }: Event) {
       if (target instanceof HTMLInputElement && target.name === "title") {
-        pluck(Number(target.value), reach);
+        pluck(Number(target.value), reach, 0.3, film ? FILM.clapper : undefined);
       } else if (target instanceof HTMLTextAreaElement && target.id === "topic") {
         pluck(
           film ? strum++ % 5 : Math.min(LINES.length, filledLines(target)) - 1,
           12,
           0.15 + Math.random() * 0.7,
+          film ? FILM.frame : undefined,
         );
       }
     }
@@ -246,14 +323,14 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
       pointer = now;
       if (!before) return;
       const crossed = lines.current.flatMap((line, i) =>
-        now.x >= line.x1 &&
-        now.x <= line.x2 &&
+        now.x >= Math.min(line.x1, line.x2) &&
+        now.x <= Math.max(line.x1, line.x2) &&
         now.y > heightAt(line, now.x) !== before.y > heightAt(line, before.x)
           ? [i]
           : [],
       );
-      // A slow hand catches a line. A quick one strums straight across.
-      if (crossed.length === 1 && Math.abs(now.y - before.y) < reach) {
+      // A slow hand catches a string. A quick one strums straight across. Light can't be caught.
+      if (!rays && crossed.length === 1 && Math.abs(now.y - before.y) < reach) {
         held = crossed[0];
         wake();
       } else {
@@ -295,6 +372,39 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
       className="absolute inset-0 -z-1 overflow-hidden bg-stock transition-colors duration-500"
     >
       <canvas ref={ref} className="absolute inset-0 size-full" />
+      {type === "film" && screen !== "kit" && (
+        <div ref={camera} className="camera">
+          <Camera />
+        </div>
+      )}
     </div>
+  );
+}
+
+/** An old film camera, tipped down towards the box, with its two reels turning. */
+function Camera() {
+  return (
+    <svg viewBox="0 0 120 100" className="size-full overflow-visible fill-ink">
+      <g transform="rotate(-18 70 66)">
+        {[52, 89].map((x) => (
+          <g key={x} className="reel">
+            <circle cx={x} cy={27} r={18} />
+            {[0, 120, 240].map((turn) => (
+              <circle
+                key={turn}
+                cx={x}
+                cy={17.5}
+                r={5}
+                transform={`rotate(${turn} ${x} 27)`}
+                className="fill-stock"
+              />
+            ))}
+          </g>
+        ))}
+        <path d="M38 47h66v40H38zM104 58h9v14h-9zM38 57 15 50v32l23-7z" />
+        <path d="M46 56h28v5H46zM46 66h18v5H46z" className="fill-stock" />
+        <circle cx={92} cy={74} r={6} className="fill-stock" />
+      </g>
+    </svg>
   );
 }

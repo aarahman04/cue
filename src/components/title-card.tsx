@@ -1,6 +1,8 @@
+import Image from "next/image";
 import { ViewTransition, type CSSProperties } from "react";
 import type { Brief } from "@/lib/kit";
-import { playString } from "@/lib/sound";
+import type { Picture } from "@/lib/samples";
+import { FILM, play } from "@/lib/sound";
 
 /** Letter widths of each display face, as a share of its size: on average, and in a word full of wide letters. */
 const LETTER = { song: 0.52, film: 0.43 };
@@ -18,18 +20,19 @@ function fitTitle(text: string, type: Brief["type"]) {
 }
 
 /** Colours and drawing number `n` for this kind of release. There are five of each. */
-export function posterLook(type: Brief["type"], n: number) {
+function posterLook(type: Brief["type"], n: number) {
   const film = type === "film";
   return { colours: (n + (film ? 3 : 0)) % 5, drawing: DRAWINGS[(n + (film ? 2 : 0)) % 5] };
 }
 
-/** Shakes a drawing's lines like plucked strings, and plays them if sound is on. */
+/** Plays a run of strings, or a camera's shutter, if sound is on. A drawing's lines shake with it. */
 export function strum(root: Element, type: Brief["type"]) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (type === "film") play("film", FILM.shutter, 0.4);
+  else for (let i = 0; i < 5; i++) setTimeout(play, i * 45, "song", i, 0.4);
+  if (still) return;
   root.querySelectorAll(".art-line").forEach((line, i) => {
     const delay = i * 45;
-    setTimeout(playString, delay, i, 0.4, type === "film");
-    if (still) return;
     line.animate(
       { translate: [0, 2.6, -2.1, 1.6, -1.1, 0.7, -0.3, 0].map((y) => `0 ${y}px`) },
       { duration: 620 + i * 60, delay, easing: "ease-in-out" },
@@ -37,7 +40,7 @@ export function strum(root: Element, type: Brief["type"]) {
   });
 }
 
-/** The chosen title as a poster, over a drawing made from the five lines. */
+/** The chosen title as a poster, over a sample's artwork or a drawing made from the five lines. */
 export function TitleCard({
   type,
   title,
@@ -48,8 +51,8 @@ export function TitleCard({
   title: string;
   /** Which of the five posters to use. */
   art: number;
-  /** For a sample, the name of the strip on the start screen that this poster grows out of. */
-  sample?: string;
+  /** For a sample, its artwork and the name of the strip on the start screen that this poster grows out of. */
+  sample?: { name: string; picture: Picture };
 }) {
   // "Signal | Sci-Fi Short Film": the name goes big, the rest underneath.
   const [name, ...rest] = title.split(" | ");
@@ -57,14 +60,27 @@ export function TitleCard({
   const { colours, drawing } = posterLook(type, art);
 
   return (
-    <ViewTransition name={sample ?? "poster"} share="morph" default="none">
+    <ViewTransition name={sample?.name ?? "poster"} share="morph" default="none">
       <div
-        data-poster={colours}
-        data-sample={sample}
+        data-poster={sample ? "picture" : colours}
+        style={sample && ({ "--poster": sample.picture.ground } as CSSProperties)}
         onPointerEnter={(event) => strum(event.currentTarget, type)}
         className="poster"
       >
-        <Art drawing={drawing} className="h-0 w-full grow basis-0" />
+        {sample ? (
+          <Image
+            src={sample.picture.image}
+            alt=""
+            fill
+            preload
+            sizes="(width < 64rem) 100vw, 56vw"
+            className="poster-picture"
+            // Each title moves the camera a little closer.
+            style={{ objectPosition: sample.picture.poster, scale: 1 + art * 0.07 }}
+          />
+        ) : (
+          <Art drawing={drawing} className="h-0 w-full grow basis-0" />
+        )}
         <div key={art} className="poster-text words [view-transition-name:card-words]">
           <p
             className="display wrap-anywhere text-balance"
@@ -159,7 +175,7 @@ const DRAWINGS: Drawing[] = [
   },
 ];
 
-export function Art({ drawing, className }: { drawing: Drawing; className: string }) {
+function Art({ drawing, className }: { drawing: Drawing; className: string }) {
   return (
     <svg
       viewBox="0 0 150 100"

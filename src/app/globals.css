@@ -331,6 +331,28 @@
     color: var(--soft);
   }
 
+  /* The camera that throws the light onto the film box. The backdrop reads where its lens is. */
+  .camera {
+    position: absolute;
+    top: 54px;
+    right: 12px;
+    width: clamp(60px, 8.4vw, 150px);
+    overflow: visible;
+    aspect-ratio: 6 / 5;
+  }
+  [data-screen="loading"] .camera {
+    top: 44%;
+    width: clamp(96px, 13vw, 230px);
+  }
+  .reel {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: spin 5s linear infinite;
+  }
+  [data-screen="loading"] .reel {
+    animation-duration: 1.6s;
+  }
+
   .title-row {
     padding-block: clamp(4px, 0.9vh, 12px);
     font-size: clamp(1.13rem, min(2.35vw, 4.1vh), 2.9rem);
@@ -455,6 +477,9 @@
   }
 
   @media (hover: hover) {
+    .strip:hover .strip-picture {
+      scale: 1.06;
+    }
     .tint:hover::before {
       opacity: 1;
     }
@@ -509,10 +534,34 @@
     --tint: color-mix(in srgb, currentColor 18%, transparent);
   }
 
+  /* A sample's artwork. It fades into its own dark colour, so white words always read. */
+  [data-poster="picture"] {
+    --poster-ink: var(--color-white);
+  }
+  .poster-picture {
+    z-index: -1;
+    object-fit: cover;
+    transform-origin: 60% 30%;
+    transition: scale 1100ms var(--glide);
+  }
+  [data-poster="picture"]::before {
+    content: "";
+    position: absolute;
+    inset: 25% 0 0;
+    background: linear-gradient(to top, var(--poster) 12%, transparent);
+    opacity: 0.94;
+  }
   .strip {
     flex: 1 1 112px;
     background: var(--poster);
-    color: var(--poster-ink, var(--color-white));
+    color: var(--color-white);
+  }
+  .strip-picture {
+    left: auto !important; /* next/image pins it to both sides */
+    width: 68% !important;
+    object-fit: cover;
+    mask: linear-gradient(to right, transparent 12%, #000 58%);
+    transition: scale 900ms var(--glide);
   }
   .strip-text:focus-visible {
     outline-color: currentColor;
@@ -526,6 +575,10 @@
     }
     .masthead {
       height: 80px;
+    }
+    .camera {
+      top: 88px;
+      right: var(--edge);
     }
   }
   @media (width >= 64rem) {
@@ -548,6 +601,9 @@
     /* On the start screen the pictures own the right-hand side, so the bar stops where they begin. */
     [data-screen="start"] .masthead {
       right: 44%;
+    }
+    [data-screen="start"] .camera {
+      right: calc(44% + var(--edge) * 0.6);
     }
     [data-screen="kit"] .wordmark {
       color: var(--color-white);
@@ -620,24 +676,6 @@
       stroke-width 700ms var(--glide);
     transition-delay: calc(var(--i) * 30ms);
   }
-  /* A sample's poster arrives already drawn, straight from the start screen. */
-  .strip .art-line,
-  [data-sample] .art-line {
-    animation: none;
-  }
-  .strip-art {
-    transition: background-color 600ms var(--glide);
-  }
-  .strip-art svg {
-    mask: linear-gradient(to right, transparent, #000 40%); /* no hard edge beside the words */
-  }
-  .strip-art .art-line {
-    transition:
-      d 700ms var(--glide),
-      stroke 600ms var(--glide),
-      stroke-width 700ms var(--glide);
-  }
-
   .swap {
     animation: swap 260ms var(--glide);
   }
@@ -686,6 +724,11 @@
   }
 }
 
+@keyframes spin {
+  to {
+    rotate: -360deg;
+  }
+}
 @keyframes draw {
   from {
     stroke-dashoffset: 1.5;
