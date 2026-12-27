@@ -4,12 +4,17 @@ import astronaut from "../../public/examples/astronaut.jpg";
 import brawl from "../../public/examples/brawl.jpg";
 import city from "../../public/examples/city.jpg";
 
-type Sample = Pick<Brief, "type" | "topic"> & { image: StaticImageData; kit: Kit };
+type Sample = Pick<Brief, "type" | "topic"> & {
+  name: string;
+  image: StaticImageData;
+  kit: Kit;
+};
 
 /** Written in advance, so people can try Cue without an API key. Always shown as samples. */
 export const SAMPLES: Sample[] = [
   {
     type: "film",
+    name: "Lonely astronaut",
     topic: "A cinematic short about a lonely astronaut finding a signal from Earth.",
     image: astronaut,
     kit: {
@@ -30,6 +35,7 @@ Best watched in the dark, with headphones. If you were up there, what would you 
   },
   {
     type: "song",
+    name: "Night flight ballad",
     topic: "A slow synth ballad about the last look at your city from a night flight out.",
     image: city,
     kit: {
@@ -50,6 +56,7 @@ Play it on a late drive or a long flight. Which city did you leave? Tell us in t
   },
   {
     type: "film",
+    name: "Rival buskers",
     topic: "A comedy short where two rival street musicians have to share one corner.",
     image: brawl,
     kit: {

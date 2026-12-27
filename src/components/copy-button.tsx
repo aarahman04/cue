@@ -55,7 +55,12 @@ export function CopyButton({ text, what, label, className = "" }: Props) {
         className={`btn wipe ${label ? "" : "w-11 px-0"} ${className}`}
       >
         <Icon name={result === "copied" ? "check" : result === "failed" ? "warning" : "copy"} key={result} className={result ? "pop size-5" : "size-5"} />
-        {label && (outcome ?? label)}
+        {label && (
+          <span className="flip" data-flipped={outcome !== null}>
+            <span aria-hidden={outcome !== null}>{label}</span>
+            <span aria-hidden={outcome === null}>{outcome ?? "Copied"}</span>
+          </span>
+        )}
       </button>
       <span role="status" className="sr-only">
         {result === "copied" && `Copied ${what}`}

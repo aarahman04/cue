@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { LIMITS, type Brief, type Kit } from "./kit";
 
-/** `sample` marks a kit written in advance, so it is never passed off as the AI's work. */
-export type Snapshot = { brief: Brief; kit: Kit; selected: number; sample: boolean };
+/** `sample` says which kit written in advance this is, so it is never passed off as the AI's work. */
+export type Snapshot = { brief: Brief; kit: Kit; selected: number; sample: number | null };
 
 type Failure = { field?: keyof Brief; message: string };
 
@@ -10,7 +10,7 @@ export type Session = {
   brief: Brief;
   kit: Kit | null;
   selected: number;
-  sample: boolean;
+  sample: number | null;
   /** The last kit that was replaced or cleared, with any edits, so it can be restored. */
   previous: Snapshot | null;
   pending: boolean;
@@ -23,7 +23,7 @@ export const initialSession: Session = {
   brief: emptyBrief,
   kit: null,
   selected: 0,
-  sample: false,
+  sample: null,
   previous: null,
   pending: false,
   error: null,
@@ -34,7 +34,7 @@ type Action =
   | { do: "brief"; change: Partial<Brief> }
   | { do: "request" }
   | { do: "succeed"; kit: Kit }
-  | { do: "sample"; brief: Pick<Brief, "type" | "topic">; kit: Kit }
+  | { do: "sample"; brief: Pick<Brief, "type" | "topic">; kit: Kit; sample: number }
   | { do: "fail"; error: Failure }
   | { do: "edit"; kit: Kit }
   | { do: "select"; index: number }
@@ -57,7 +57,7 @@ export function reduce(state: Session, action: Action): Session {
         ...state,
         kit: action.kit,
         selected: 0,
-        sample: false,
+        sample: null,
         previous: snapshot(state),
         pending: false,
       };
@@ -66,7 +66,7 @@ export function reduce(state: Session, action: Action): Session {
         ...initialSession,
         brief: { ...emptyBrief, ...action.brief },
         kit: action.kit,
-        sample: true,
+        sample: action.sample,
         previous: snapshot(state),
       };
     case "fail":
@@ -105,7 +105,7 @@ const savedSchema = z.object({
     .int()
     .min(0)
     .max(LIMITS.titles - 1),
-  sample: z.boolean().default(false),
+  sample: z.number().int().nullable(),
 });
 
 export function loadSession() {

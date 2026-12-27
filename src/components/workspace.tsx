@@ -1,7 +1,18 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useReducer, useRef, useState, type SubmitEvent } from "react";
+import {
+  addTransitionType,
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+  ViewTransition,
+  type CSSProperties,
+  type SubmitEvent,
+} from "react";
 import { briefSchema, kitSchema, LIMITS, type Brief, type KitRequest } from "@/lib/kit";
 import { SAMPLES } from "@/lib/samples";
 import { initialSession, loadSession, reduce, saveSession } from "@/lib/session";
@@ -34,18 +45,18 @@ export function Workspace() {
   const [session, dispatch] = useReducer(reduce, initialSession);
   const { brief, kit, selected, sample, previous, pending, error } = session;
   const [ready, setReady] = useState(false);
-  const [run, setRun] = useState(0); // replays the entrance when a different kit arrives
+  const [run, setRun] = useState(0); // tells one kit from the next, so each gets its own entrance
+  const [landing, setLanding] = useState<{ on: "results" | "kit" | "topic" } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const request = useRef<AbortController | null>(null);
   const topicRef = useRef<HTMLTextAreaElement>(null);
   const resultsRef = useRef<HTMLHeadingElement>(null);
-  const revealResults = useRef(false);
 
   useEffect(() => {
     // Storage can only be read in the browser, after the server markup has hydrated.
     const saved = loadSession();
     if (saved) dispatch({ do: "load", saved });
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setReady(true);
     return () => request.current?.abort();
   }, []);
@@ -54,17 +65,40 @@ export function Workspace() {
     if (ready) saveSession(session);
   }, [ready, session]);
 
-  useEffect(() => {
-    if (!revealResults.current) return;
-    revealResults.current = false;
-    // Stacked layout: the results are below the form, so take the user there once they render.
-    if (!window.matchMedia("(width < 64rem)").matches) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    resultsRef.current?.focus({ preventScroll: true });
-    resultsRef.current?.scrollIntoView({ behavior: still ? "auto" : "smooth" });
-  }, [kit]);
+  // Runs before the browser captures the new screen, so it animates from where the user will be.
+  useLayoutEffect(() => {
+    if (!landing) return;
+    const stacked = window.matchMedia("(width < 64rem)").matches;
+    if (landing.on === "topic") {
+      topicRef.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    } else if (stacked || landing.on === "results") {
+      // Stacked layout: the results are below the form, so take the user there.
+      resultsRef.current?.focus({ preventScroll: true });
+      if (stacked) resultsRef.current?.scrollIntoView({ behavior: "instant" });
+      else window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [landing]);
+
+  /** Changes screen with an animation, then puts focus and scroll where they belong. */
+  function go(
+    direction: "forward" | "back",
+    change: () => void,
+    on?: NonNullable<typeof landing>["on"],
+  ) {
+    startTransition(() => {
+      addTransitionType(direction);
+      change();
+      if (on) setLanding({ on });
+    });
+  }
 
   const extras = [brief.mood, brief.audience, brief.tone].filter((value) => value?.trim()).length;
+
+  function showKit(action: Parameters<typeof dispatch>[0]) {
+    dispatch(action);
+    setRun((count) => count + 1);
+  }
 
   async function generate({ regenerate = false } = {}) {
     if (request.current) return;
@@ -80,20 +114,18 @@ export function Workspace() {
 
     const controller = new AbortController();
     request.current = controller;
-    dispatch({ do: "request" });
+    go("forward", () => dispatch({ do: "request" }));
     setAnnouncement("Generating your kit.");
     try {
       const avoid = regenerate ? kit?.titles : undefined;
       const next = await requestKit({ ...valid.data, avoid }, controller.signal);
       if (controller.signal.aborted) return;
-      revealResults.current = !regenerate;
-      dispatch({ do: "succeed", kit: next });
-      setRun((count) => count + 1);
+      go("forward", () => showKit({ do: "succeed", kit: next }), regenerate ? undefined : "kit");
       setAnnouncement("Your kit is ready.");
     } catch (cause) {
       if (controller.signal.aborted) return;
       setAnnouncement("");
-      dispatch({ do: "fail", error: { message: (cause as Error).message } });
+      go("back", () => dispatch({ do: "fail", error: { message: (cause as Error).message } }));
     } finally {
       if (request.current === controller) request.current = null;
     }
@@ -107,25 +139,34 @@ export function Workspace() {
   function startOver() {
     request.current?.abort();
     request.current = null;
-    dispatch({ do: "reset" });
+    go("back", () => dispatch({ do: "reset" }), "topic");
     setAnnouncement("Cleared.");
-    topicRef.current?.focus();
   }
 
-  function openSample({ type, topic, kit }: (typeof SAMPLES)[number]) {
-    revealResults.current = true;
-    dispatch({ do: "sample", brief: { type, topic }, kit });
-    setRun((count) => count + 1);
+  function openSample(index: number) {
+    const { type, topic, kit } = SAMPLES[index];
+    const brief = { type, topic };
+    go("forward", () => showKit({ do: "sample", brief, kit, sample: index }), "results");
     setAnnouncement("Sample kit opened.");
-    resultsRef.current?.focus();
   }
 
   function closeSample() {
-    dispatch({ do: "reset" });
+    go("back", () => dispatch({ do: "reset" }), "results");
     setAnnouncement("Showing all samples.");
-    resultsRef.current?.focus();
   }
 
+  function restore() {
+    go("back", () => showKit({ do: "restore" }), "results");
+    setAnnouncement("Previous kit restored.");
+  }
+
+  const opened = sample === null ? undefined : SAMPLES[sample];
+  const screen = kit ? `kit-${run}` : pending ? "loading" : "samples";
+  const heading = kit
+    ? (opened?.name ?? "Your kit")
+    : pending
+      ? "Writing your kit"
+      : "Or open a sample";
   const film = brief.type === "film";
 
   return (
@@ -133,11 +174,11 @@ export function Workspace() {
       data-type={brief.type}
       className="lg:grid lg:grid-cols-[38fr_62fr]"
     >
-      <div className="bg-stock px-4 pt-2 pb-5 sm:pt-3 sm:pb-8 transition-colors duration-500 sm:px-10 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:[scrollbar-color:var(--color-ink)_transparent] lg:[scrollbar-width:thin]">
+      <div className="[view-transition-name:panel] bg-stock px-4 pt-2 pb-5 sm:pt-3 sm:pb-8 transition-colors duration-500 sm:px-10 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:[scrollbar-color:var(--color-ink)_transparent] lg:[scrollbar-width:thin]">
         <header className="flex min-h-11 items-center justify-between">
           <p className="display text-[1.65rem] sm:text-[2rem]">Cue</p>
           {(kit || brief.topic || extras > 0 || pending) && (
-            <button type="button" onClick={startOver} className="btn wipe -mr-3">
+            <button type="button" onClick={startOver} className="btn wipe swap -mr-3">
               Start over
             </button>
           )}
@@ -151,7 +192,7 @@ export function Workspace() {
           ?<br />
           Let’s name it.
         </h1>
-        <p className="mt-3 max-w-[40ch] leading-snug sm:mt-4 sm:text-lg">
+        <p className="mt-3 max-w-[40ch] leading-snug text-ink/85 sm:mt-4 sm:text-lg">
           Tell Cue what it’s about. You get YouTube titles, a description and hashtags back.
         </p>
 
@@ -166,7 +207,7 @@ export function Workspace() {
               {(["song", "film"] as const).map((type) => (
                 <label
                   key={type}
-                  className="flex min-h-11 items-center justify-center gap-2 font-semibold sm:min-h-12 sm:gap-2.5 sm:text-lg transition-colors has-checked:text-white"
+                  className="flex min-h-11 items-center justify-center gap-2 font-semibold sm:min-h-12 sm:gap-2.5 sm:text-lg press has-checked:text-white"
                 >
                   <input
                     type="radio"
@@ -276,13 +317,15 @@ export function Workspace() {
             aria-disabled={pending}
             className="btn btn-solid wipe mt-1 min-h-12 w-full text-[17px] sm:mt-2 sm:min-h-14 sm:text-lg [--wipe:var(--color-white)]"
           >
-            {pending && <TypeIcon type={brief.type} busy />}
-            {pending ? "Generating…" : "Generate ideas"}
+            <span key={String(pending)} className="swap flex items-center gap-2">
+              {pending && <TypeIcon type={brief.type} busy />}
+              {pending ? "Generating…" : "Generate ideas"}
+            </span>
           </button>
           {error && !error.field && (
             <Problem>{error.message}</Problem>
           )}
-          <p className="mt-2.5 text-[13px] leading-snug sm:mt-3 sm:text-sm">
+          <p className="mt-2.5 text-[13px] leading-snug text-ink/80 sm:mt-3 sm:text-sm">
             Your brief goes to an AI model through OpenRouter. Check the copy before you publish.
           </p>
         </form>
@@ -291,7 +334,7 @@ export function Workspace() {
       <main
         aria-labelledby="results-heading"
         aria-busy={pending}
-        className="min-w-0 px-4 py-5 sm:px-10 sm:py-8 lg:px-14 lg:py-10"
+        className="min-w-0 overflow-x-clip px-4 py-5 sm:px-10 sm:py-8 lg:px-14 lg:py-10"
       >
         <div className="mx-auto max-w-[820px]">
           <div className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3 sm:mb-5 sm:gap-x-6">
@@ -301,19 +344,23 @@ export function Workspace() {
               tabIndex={-1}
               className="display scroll-mt-4 text-[1.75rem] sm:scroll-mt-6 sm:text-[2.4rem] outline-none"
             >
-              {kit ? (sample ? "Sample kit" : "Your kit") : pending ? "Writing your kit" : "Or open a sample"}
+              <ViewTransition
+                key={heading}
+                name={opened && `sample-${sample}-name`}
+                share="morph-text"
+                enter="screen-in"
+                exit={{ back: "screen-out-right", default: "screen-out-left" }}
+                default="none"
+              >
+                <span className="inline-block">{heading}</span>
+              </ViewTransition>
             </h2>
             <div className="-mx-3 flex flex-wrap">
               {previous && !pending && (
                 <button
                   type="button"
-                  onClick={() => {
-                    dispatch({ do: "restore" });
-                    setRun((count) => count + 1);
-                    setAnnouncement("Previous kit restored.");
-                    resultsRef.current?.focus({ preventScroll: true });
-                  }}
-                  className="btn wipe"
+                  onClick={restore}
+                  className="btn wipe swap"
                 >
                   <Icon name="undo" />
                   <span>
@@ -339,76 +386,104 @@ export function Workspace() {
             {announcement}
           </p>
 
-          {kit && sample && (
-            <div className="rise mb-3 flex items-center justify-between gap-x-3 rounded-2xl bg-stock py-2 pr-1 pl-4 max-sm:text-sm sm:mb-5 sm:rounded-[22px] sm:pr-2 sm:pl-5">
-              <p className="min-w-0 flex-1 py-1 leading-snug font-medium text-balance">
-                Written in advance, not by live AI.
-                <span className="max-sm:sr-only"> For fresh results, choose Generate ideas.</span>
-              </p>
-              <button type="button" onClick={closeSample} className="btn wipe">
-                See all samples
-              </button>
+          <ViewTransition
+            key={screen}
+            enter="screen-in"
+            exit={{ back: "screen-out-right", default: "screen-out-left" }}
+            default="none"
+          >
+            <div className={kit && pending ? "opacity-50 transition-opacity" : "transition-opacity"}>
+              {kit ? (
+                <>
+                  {sample !== null && (
+                    <div className="arrive mb-3 flex items-center justify-between gap-x-3 rounded-2xl bg-stock py-2 pr-1 pl-4 max-sm:text-sm sm:mb-5 sm:rounded-[22px] sm:pr-2 sm:pl-5">
+                      <p className="min-w-0 flex-1 py-1 leading-snug text-balance">
+                        <strong className="font-bold">Sample kit.</strong> Written in advance, not by
+                        live AI.
+                        <span className="max-sm:sr-only">
+                          {" "}
+                          For fresh results, choose Generate ideas.
+                        </span>
+                      </p>
+                      <button type="button" onClick={closeSample} className="btn wipe">
+                        See all samples
+                      </button>
+                    </div>
+                  )}
+                  <KitPanel
+                    type={brief.type}
+                    kit={kit}
+                    selected={selected}
+                    picture={opened && { image: opened.image, name: `sample-${sample}-picture` }}
+                    onSelect={(index) => dispatch({ do: "select", index })}
+                    onEdit={(edited) => dispatch({ do: "edit", kit: edited })}
+                  />
+                </>
+              ) : pending ? (
+                <Loading />
+              ) : (
+                <Samples onOpen={openSample} />
+              )}
             </div>
-          )}
-
-          {kit ? (
-            <KitPanel
-              key={run}
-              type={brief.type}
-              kit={kit}
-              selected={selected}
-              onSelect={(index) => dispatch({ do: "select", index })}
-              onEdit={(edited) => dispatch({ do: "edit", kit: edited })}
-            />
-          ) : pending ? (
-            <Loading />
-          ) : (
-            <>
-              <ul className="grid gap-2.5 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-7">
-                {SAMPLES.map((example, index) => (
-                  <li key={example.topic} className={index === 0 ? "sm:row-span-2" : ""}>
-                    <button
-                      type="button"
-                      onClick={() => openSample(example)}
-                      className="example flex h-full w-full rounded-2xl text-left max-sm:items-center max-sm:bg-white max-sm:p-2 sm:flex-col sm:rounded-[22px]"
-                    >
-                      <span
-                        className={`relative overflow-hidden max-sm:size-20 max-sm:shrink-0 max-sm:rounded-xl sm:w-full sm:flex-1 sm:rounded-[22px] ${index === 0 ? "" : "sm:aspect-[8/5]"}`}
-                      >
-                        <Image
-                          src={example.image}
-                          alt=""
-                          fill
-                          sizes="(width < 40rem) 160px, 400px"
-                          className="object-cover max-sm:object-[50%_15%]"
-                        />
-                      </span>
-                      <span
-                        data-type={example.type}
-                        className="flex w-full gap-3 leading-snug max-sm:px-3 max-sm:text-[15px] max-sm:text-balance sm:px-1 sm:pt-3.5 sm:text-[17px] font-medium"
-                      >
-                        <span className="flex size-9 shrink-0 items-center max-sm:hidden justify-center rounded-full bg-stock">
-                          <TypeIcon type={example.type} className="size-5" />
-                        </span>
-                        <span>
-                          <span className="underline-in">{example.topic}</span>
-                          <span className="mt-1 block text-sm text-muted">
-                            Open {example.type} sample
-                          </span>
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-sm text-muted sm:mt-5">
-                Samples were written in advance, so they work without an API key.
-              </p>
-            </>
-          )}
+          </ViewTransition>
         </div>
       </main>
     </div>
+  );
+}
+
+function Samples({ onOpen }: { onOpen: (index: number) => void }) {
+  return (
+    <>
+      <ul className="grid gap-2.5 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-7">
+        {SAMPLES.map(({ type, name, topic, image }, index) => (
+          <li
+            key={name}
+            className={`arrive from-left ${index === 0 ? "sm:row-span-2" : ""}`}
+            style={{ "--i": index } as CSSProperties}
+          >
+            <button
+              type="button"
+              onClick={() => onOpen(index)}
+              className="example press flex h-full w-full rounded-2xl text-left max-sm:items-center max-sm:bg-white max-sm:p-2 sm:flex-col sm:rounded-[22px]"
+            >
+              <ViewTransition name={`sample-${index}-picture`} share="morph" default="none">
+                <span
+                  className={`relative overflow-hidden max-sm:size-20 max-sm:shrink-0 max-sm:rounded-xl sm:w-full sm:flex-1 sm:rounded-[22px] ${index === 0 ? "" : "sm:aspect-[8/5]"}`}
+                >
+                  <Image
+                    src={image}
+                    alt=""
+                    fill
+                    sizes="(width < 40rem) 160px, 400px"
+                    className="object-cover max-sm:object-[50%_15%]"
+                  />
+                </span>
+              </ViewTransition>
+              <span
+                data-type={type}
+                className="flex w-full min-w-0 gap-3 max-sm:pr-1 max-sm:pl-3 sm:px-1 sm:pt-3.5"
+              >
+                <span className="min-w-0 flex-1">
+                  <ViewTransition name={`sample-${index}-name`} share="morph-text" default="none">
+                    <span className="display inline-block text-[1.3rem] sm:text-2xl">{name}</span>
+                  </ViewTransition>
+                  <span className="mt-0.5 block text-sm leading-snug text-muted sm:mt-1 sm:text-base">
+                    {topic}
+                  </span>
+                </span>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-stock sm:size-9">
+                  <TypeIcon type={type} className="size-4.5 sm:size-5" />
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-sm text-muted sm:mt-5">
+        Samples were written in advance, so they work without an API key.
+      </p>
+    </>
   );
 }
 
@@ -441,7 +516,7 @@ function Problem({ id, children }: { id?: string; children: string }) {
     <p
       id={id}
       role="alert"
-      className="rise mt-3 flex gap-2 rounded-xl bg-white px-3 py-2.5 font-medium text-bad"
+      className="unfold mt-3 flex gap-2 rounded-xl bg-white px-3 py-2.5 font-medium text-bad"
     >
       <Icon name="warning" className="mt-0.5 size-5" />
       {children}
@@ -451,7 +526,7 @@ function Problem({ id, children }: { id?: string; children: string }) {
 
 function Loading() {
   return (
-    <div className="box p-5">
+    <div className="box arrive p-5">
       <p className="text-lg">Five titles, a description and hashtags. Up to 30 seconds.</p>
       <div className="mt-5 space-y-4" aria-hidden="true">
         {[82, 64, 90, 56, 72].map((width) => (

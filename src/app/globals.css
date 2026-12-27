@@ -12,6 +12,9 @@
   --default-transition-duration: 240ms;
   --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+:root {
+  --glide: cubic-bezier(0.32, 0.72, 0, 1);
+}
 
 /* Each kind of release has its own colour and way of writing: songs by hand on lined paper,
    films as subtitles on a dark screen. The blue is from Sanzo Wada's colour dictionary. */
@@ -105,7 +108,7 @@
       scale 160ms;
   }
   .btn:active {
-    scale: 0.96;
+    scale: 0.97;
   }
   .btn[aria-disabled="true"] {
     cursor: progress;
@@ -332,23 +335,85 @@
     }
   }
 
-  .rise {
-    animation: rise 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(var(--i, 0) * 70ms);
+  /* Boxes on a new screen arrive one after another: the next screen from the right, the last from the left. */
+  .arrive {
+    --from: 32px;
+    animation: arrive 460ms var(--glide) both;
+    animation-delay: calc(60ms + var(--i, 0) * 50ms);
   }
+  .from-left {
+    --from: -32px;
+  }
+  .swap {
+    animation: swap 260ms var(--glide);
+  }
+  .unfold {
+    overflow: clip;
+    animation: unfold 280ms var(--glide);
+  }
+
+  .press {
+    transition:
+      scale 160ms ease-out,
+      color 240ms;
+  }
+  .press:active {
+    scale: 0.97;
+  }
+  .tick {
+    transition: scale 160ms ease-out;
+  }
+  label:active > .tick {
+    scale: 0.85;
+  }
+
+  /* Two labels in one cell: the outcome slides up as the label leaves. */
+  .flip {
+    display: grid;
+    text-align: left;
+  }
+  .flip > * {
+    grid-area: 1 / 1;
+    transition:
+      opacity 200ms,
+      translate 260ms var(--glide);
+  }
+  .flip:not([data-flipped="true"]) > :last-child {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  .flip[data-flipped="true"] > :first-child {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+
   .pop {
     animation: pop 320ms cubic-bezier(0.3, 1.6, 0.5, 1);
   }
   .word {
     display: inline-block;
-    animation: rise 420ms cubic-bezier(0.3, 1.3, 0.5, 1);
+    animation: swap 420ms cubic-bezier(0.3, 1.3, 0.5, 1);
   }
 }
 
-@keyframes rise {
+@keyframes arrive {
   from {
     opacity: 0;
-    translate: 0 14px;
+    translate: var(--from) 0;
+  }
+}
+@keyframes swap {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@keyframes unfold {
+  from {
+    height: 0;
+    margin-top: 0;
+    padding-block: 0;
+    opacity: 0;
   }
 }
 @keyframes pop {
@@ -374,11 +439,63 @@
   }
 }
 
+/* Moving between screens. A sample's picture and name travel to their place in the kit and back. */
+::view-transition {
+  pointer-events: none; /* taps during the animation reach the page */
+}
+/* On a phone the form slides up out of the way, then back down, like a sheet. */
+::view-transition-group(panel) {
+  z-index: 1;
+  animation-duration: 460ms;
+  animation-timing-function: var(--glide);
+}
+::view-transition-group(.morph),
+::view-transition-group(.morph-text) {
+  z-index: 2;
+  animation-duration: 460ms;
+  animation-timing-function: var(--glide);
+}
+::view-transition-group(.morph) {
+  overflow: clip;
+  border-radius: 14px;
+}
+::view-transition-old(.morph),
+::view-transition-new(.morph) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+::view-transition-new(.screen-in) {
+  animation: fade 200ms ease-out 60ms both;
+}
+::view-transition-old(.screen-out-left),
+::view-transition-old(.screen-out-right) {
+  --to: -32px;
+  animation: leave 180ms ease-out both;
+}
+::view-transition-old(.screen-out-right) {
+  --to: 32px;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    translate: var(--to) 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
   ::after,
-  ::details-content {
+  ::details-content,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
   }

@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import Image, { type StaticImageData } from "next/image";
+import { ViewTransition, type CSSProperties } from "react";
 import { formatKit, LIMITS, type Brief, type Kit } from "@/lib/kit";
 import { CopyButton } from "./copy-button";
 import { Tick, TypeIcon } from "./icons";
@@ -7,11 +8,13 @@ type Props = {
   type: Brief["type"];
   kit: Kit;
   selected: number;
+  /** A sample's picture, which moves here from the sample list. */
+  picture?: { image: StaticImageData; name: string };
   onSelect: (index: number) => void;
   onEdit: (kit: Kit) => void;
 };
 
-export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
+export function KitPanel({ type, kit, selected, picture, onSelect, onEdit }: Props) {
   const editTitle = (index: number, value: string) =>
     onEdit({
       ...kit,
@@ -20,9 +23,9 @@ export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
 
   return (
     <div className="space-y-3 sm:space-y-5">
-      <Preview type={type} kit={kit} selected={selected} />
+      <Preview type={type} kit={kit} selected={selected} picture={picture} />
 
-      <section aria-labelledby="titles-heading" className="box rise" style={{ "--i": 1 } as CSSProperties}>
+      <section aria-labelledby="titles-heading" className="box arrive" style={{ "--i": 1 } as CSSProperties}>
         <div className="flex min-h-13 items-center justify-between gap-3 pr-1.5 pl-4 sm:min-h-16 sm:pr-2.5 sm:pl-5">
           <h3 id="titles-heading" className="display text-[1.3rem] sm:text-2xl">
             Titles
@@ -76,7 +79,7 @@ export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
         </ol>
       </section>
 
-      <section aria-labelledby="description-heading" className="box rise" style={{ "--i": 2 } as CSSProperties}>
+      <section aria-labelledby="description-heading" className="box arrive" style={{ "--i": 2 } as CSSProperties}>
         <div className="flex min-h-13 items-center justify-between gap-3 pr-1.5 pl-4 sm:min-h-16 sm:pr-2.5 sm:pl-5">
           <h3 id="description-heading" className="display text-[1.3rem] sm:text-2xl">
             Description
@@ -93,14 +96,14 @@ export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
         </div>
       </section>
 
-      <section aria-labelledby="hashtags-heading" className="box rise" style={{ "--i": 3 } as CSSProperties}>
+      <section aria-labelledby="hashtags-heading" className="box arrive" style={{ "--i": 3 } as CSSProperties}>
         <div className="flex min-h-13 items-center justify-between gap-3 pr-1.5 pl-4 sm:min-h-16 sm:pr-2.5 sm:pl-5">
           <h3 id="hashtags-heading" className="display text-[1.3rem] sm:text-2xl">
             Hashtags
           </h3>
           <CopyButton text={kit.hashtags.join(" ")} what="hashtags" label="Copy" />
         </div>
-        <ul className="flex flex-wrap gap-x-3 gap-y-0.5 px-4 pb-4 text-[15px] sm:gap-x-4 sm:gap-y-1 sm:px-5 sm:pt-1 sm:pb-5 sm:text-[17px] font-medium">
+        <ul className="flex flex-wrap gap-x-3 gap-y-0.5 px-4 pb-4 text-[15px] font-medium text-muted sm:gap-x-4 sm:gap-y-1 sm:px-5 sm:pt-1 sm:pb-5 sm:text-base">
           {kit.hashtags.map((tag) => (
             <li key={tag} className="wrap-anywhere">
               {tag}
@@ -116,9 +119,9 @@ export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
   );
 }
 
-function Preview({ type, kit, selected }: Pick<Props, "type" | "kit" | "selected">) {
+function Preview({ type, kit, selected, picture }: Pick<Props, "type" | "kit" | "selected" | "picture">) {
   return (
-    <section aria-labelledby="preview-heading" className="box rise" style={{ "--i": 0 } as CSSProperties}>
+    <section aria-labelledby="preview-heading" className="box arrive" style={{ "--i": 0 } as CSSProperties}>
       <div className="flex min-h-14 items-center justify-between gap-3 pr-2 pl-4 sm:min-h-16 sm:pr-2.5 sm:pl-5">
         <h3 id="preview-heading" className="display text-[1.3rem] sm:text-2xl">
           On YouTube
@@ -131,12 +134,29 @@ function Preview({ type, kit, selected }: Pick<Props, "type" | "kit" | "selected
         />
       </div>
       <div className="flex gap-3 px-4 pt-1 pb-4 sm:gap-5 sm:px-5 sm:pb-5">
-        <div className="flex aspect-video w-28 shrink-0 flex-col items-center justify-center gap-1 self-start rounded-lg bg-stock text-[11px] font-bold sm:rounded-xl transition-colors sm:w-64 sm:gap-2 sm:text-sm">
-          <TypeIcon type={type} className="size-6 sm:size-10" />
-          Your thumbnail
-        </div>
+        {picture ? (
+          <ViewTransition name={picture.name} share="morph" default="none">
+            <div className="relative aspect-video w-28 shrink-0 self-start overflow-hidden rounded-lg sm:w-64 sm:rounded-xl">
+              <Image
+                src={picture.image}
+                alt=""
+                fill
+                sizes="(width < 40rem) 160px, 400px"
+                className="object-cover object-[50%_30%]"
+              />
+            </div>
+          </ViewTransition>
+        ) : (
+          <div className="flex aspect-video w-28 shrink-0 flex-col items-center justify-center gap-1 self-start rounded-lg bg-stock text-[11px] font-bold transition-colors sm:w-64 sm:gap-2 sm:rounded-xl sm:text-sm">
+            <TypeIcon type={type} className="size-6 sm:size-10" />
+            Your thumbnail
+          </div>
+        )}
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-[15px] leading-snug font-medium wrap-anywhere sm:text-lg">
+          <p
+            key={selected}
+            className="swap line-clamp-2 text-[15px] leading-snug font-semibold wrap-anywhere sm:text-lg"
+          >
             {kit.titles[selected] || "Untitled"}
           </p>
           <p className="mt-1 line-clamp-2 text-[13px] text-muted sm:mt-1.5 sm:text-sm wrap-anywhere">{kit.description}</p>

@@ -33,9 +33,10 @@ it("labels a sample until the AI replaces it, and again when restored", () => {
     do: "sample",
     brief: { type: "film", topic: "Astronaut" },
     kit: kit("sample"),
+    sample: 1,
   });
-  expect(sample).toMatchObject({ sample: true, previous: { kit: kit("first"), sample: false } });
+  expect(sample).toMatchObject({ sample: 1, previous: { kit: kit("first"), sample: null } });
   const live = reduce(sample, { do: "succeed", kit: kit("live") });
-  expect(live.sample).toBe(false);
-  expect(reduce(live, { do: "restore" })).toMatchObject({ kit: kit("sample"), sample: true });
+  expect(live.sample).toBeNull();
+  expect(reduce(live, { do: "restore" })).toMatchObject({ kit: kit("sample"), sample: 1 });
 });
