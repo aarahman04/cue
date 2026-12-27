@@ -9,7 +9,8 @@ It is for the last ten minutes before an upload, when the work is finished and t
 - Takes a song or short film idea. Mood, audience and tone are optional.
 - Returns 5 titles, 1 description and 8 to 12 hashtags from a real AI model.
 - Lets you edit every title and the description, with live character counts.
-- Sets the chosen title large on a preview thumbnail, with the title, description and hashtags as they would sit under a video.
+- Sets the chosen title as a poster. Each of the five titles gets its own colours and drawing, made from the same five lines.
+- Lets you play the five lines like strings. Pull one, type or pick a title. Sound is off until you switch it on.
 - Copies any title, the description, the hashtags, or the full kit as one block.
 - Opens three sample kits without an API key. They were written in advance and are labelled as samples.
 - Goes back to the idea to edit it, regenerates with new angles, and can restore the kit it replaced, edits included.
@@ -53,7 +54,8 @@ src/lib/kit.ts                  Request and kit schemas (Zod), clean-up, copy fo
 src/lib/errors.ts               Every error code, status and user-facing message
 src/lib/samples.ts              The three sample kits, written in advance
 src/lib/session.ts              Workspace state and browser storage
-src/components/                 Screens, kit panel, title card, animated backdrop, copy button
+src/lib/sound.ts                Plucked-string sound, made in the browser
+src/components/                 Screens, kit panel, title poster, animated backdrop, copy button
 ```
 
 Built with Next.js (App Router), React, TypeScript, Tailwind CSS and Zod.
@@ -74,7 +76,7 @@ The model is asked for structured JSON, but its answer is not trusted. The serve
 - There is no login. Anyone with the link can use the deployment's credit up to the cap.
 - Briefs are sent to OpenRouter and the model's provider. The app keeps no copy on the server and doesn't log briefs or provider messages.
 - The prompt tells the model not to invent credits, dates, awards or links, but models make mistakes. Read the copy before publishing.
-- The preview is an approximation. YouTube's own cut-off points vary by device.
+- The poster is a preview of the title, not a thumbnail file you can download.
 
 ## Credits
 
@@ -82,7 +84,7 @@ Designed and built with substantial help from an AI coding assistant, Claude Cod
 
 The typefaces are [Sansita Swashed](https://fonts.google.com/specimen/Sansita+Swashed) for song titles, [League Gothic](https://fonts.google.com/specimen/League+Gothic) for film titles, [Shantell Sans](https://github.com/arrowtype/shantell-sans) for writing about songs, [Courier Prime](https://fonts.google.com/specimen/Courier+Prime) for writing about films and [Gabarito](https://github.com/naipefoundry/gabarito) for everything else, all under the SIL Open Font License 1.1. Next.js downloads them at build time and serves them with the app.
 
-Most icons and the mouse pointers are from [Phosphor Icons](https://phosphoricons.com) (MIT). The clapperboard, tick and text cursor were drawn for this project.
+Most icons and the mouse pointers are from [Phosphor Icons](https://phosphoricons.com) (MIT). The clapperboard, speaker, tick and text cursor were drawn for this project.
 
 Songs are blue and films are yellow. The blue is Pale King's Blue from Sanzo Wada's 1930s *A Dictionary of Color Combinations*, using the value in [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT).
 

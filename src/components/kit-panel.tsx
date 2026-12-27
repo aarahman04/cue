@@ -1,5 +1,5 @@
 import type { StaticImageData } from "next/image";
-import { type CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { formatKit, LIMITS, type Brief, type Kit } from "@/lib/kit";
 import { CopyButton } from "./copy-button";
 import { Tick } from "./icons";
@@ -12,9 +12,11 @@ type Props = {
   picture?: { image: StaticImageData; name: string };
   onSelect: (index: number) => void;
   onEdit: (kit: Kit) => void;
+  /** The heading and actions above the titles. */
+  children: ReactNode;
 };
 
-export function KitPanel({ type, kit, selected, picture, onSelect, onEdit }: Props) {
+export function KitPanel({ type, kit, selected, picture, onSelect, onEdit, children }: Props) {
   const title = kit.titles[selected];
   const editTitle = (index: number, value: string) =>
     onEdit({
@@ -24,25 +26,15 @@ export function KitPanel({ type, kit, selected, picture, onSelect, onEdit }: Pro
 
   return (
     <>
-      <div className="gutter grid gap-x-10 gap-y-4 pb-7 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:pb-12 xl:gap-x-14">
-        <section aria-label="YouTube preview" className="min-w-0 max-sm:-mx-4">
-          <TitleCard type={type} title={title} art={selected} picture={picture} />
-          <div className="mt-3 max-sm:hidden">
-            <p key={selected} className="swap line-clamp-1 text-lg font-bold wrap-anywhere">
-              {title || "Untitled"}
-            </p>
-            <p className="line-clamp-1 text-[15px] wrap-anywhere">{kit.description}</p>
-            <p className="line-clamp-1 text-[15px] font-semibold wrap-anywhere">
-              {kit.hashtags.slice(0, 3).join(" ")}
-            </p>
-          </div>
-        </section>
+      <div className="split max-sm:pt-14 sm:max-lg:pt-20">
+        <TitleCard type={type} title={title} art={selected} picture={picture} />
 
-        <section aria-labelledby="titles-heading" className="flex min-w-0 flex-col">
-          <h2 id="titles-heading" className="text-lg font-bold sm:text-xl">
+        <section aria-labelledby="titles-heading" className="panel pt-3 pb-7 lg:pt-20 lg:pb-10">
+          {children}
+          <h2 id="titles-heading" className="sr-only">
             Pick a title
           </h2>
-          <ol className="mt-1">
+          <ol className="mt-1 lg:my-auto">
             {kit.titles.map((title, index) => {
               const long = title.length > LIMITS.titleTarget;
               const chosen = selected === index;
@@ -54,10 +46,11 @@ export function KitPanel({ type, kit, selected, picture, onSelect, onEdit }: Pro
                   style={{ "--i": index } as CSSProperties}
                   className="land pick wipe relative isolate flex items-start overflow-hidden [--wipe:var(--color-ink)]"
                 >
-                  <label className="flex h-13 w-11 shrink-0 items-center justify-center sm:h-15">
+                  <label className="flex h-14 w-11 shrink-0 items-center justify-center sm:h-19">
                     <input
                       type="radio"
                       name="title"
+                      value={index}
                       checked={chosen}
                       onChange={() => onSelect(index)}
                       className="sr-only"
@@ -66,10 +59,7 @@ export function KitPanel({ type, kit, selected, picture, onSelect, onEdit }: Pro
                     <Tick />
                   </label>
                   <div className="min-w-0 flex-1">
-                    <div
-                      className="grow py-1 text-[17px] leading-snug font-semibold sm:py-1.5 sm:text-xl sm:leading-snug"
-                      data-value={title}
-                    >
+                    <div className="grow display title-row" data-value={title}>
                       <textarea
                         rows={1}
                         value={title}
@@ -80,11 +70,11 @@ export function KitPanel({ type, kit, selected, picture, onSelect, onEdit }: Pro
                         onChange={(event) => editTitle(index, event.target.value)}
                       />
                     </div>
-                    <p id={`count-${index}`} className={long ? "-mt-2.5 pb-2.5 text-sm" : "sr-only"}>
+                    <p id={`count-${index}`} className={long ? "-mt-1 pb-2.5 text-sm" : "sr-only"}>
                       {title.length} characters{long && ", so YouTube may cut it off"}
                     </p>
                   </div>
-                  <span className="mt-1 sm:mt-2">
+                  <span className="mt-1.5 sm:mt-4">
                     <CopyButton text={title} what={`title ${index + 1}`} />
                   </span>
                 </li>
@@ -98,10 +88,10 @@ export function KitPanel({ type, kit, selected, picture, onSelect, onEdit }: Pro
       </div>
 
       <div className="bg-white">
-        <div className="gutter grid gap-x-10 gap-y-6 pt-4 pb-6 sm:pt-8 sm:pb-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:gap-x-14">
-          <section aria-labelledby="description-heading">
+        <div className="split gap-y-6 pt-4 pb-6 sm:pt-10 sm:pb-14">
+          <section aria-labelledby="description-heading" className="panel">
             <div className="flex min-h-11 items-center justify-between gap-3">
-              <h2 id="description-heading" className="text-lg font-bold sm:text-xl">
+              <h2 id="description-heading" className="display text-3xl sm:text-5xl">
                 Description
               </h2>
               <CopyButton text={kit.description} what="description" label="Copy" className="-mr-3.5" />
@@ -122,9 +112,9 @@ export function KitPanel({ type, kit, selected, picture, onSelect, onEdit }: Pro
             </p>
           </section>
 
-          <section aria-labelledby="hashtags-heading">
+          <section aria-labelledby="hashtags-heading" className="panel">
             <div className="flex min-h-11 items-center justify-between gap-3">
-              <h2 id="hashtags-heading" className="text-lg font-bold sm:text-xl">
+              <h2 id="hashtags-heading" className="display text-3xl sm:text-5xl">
                 Hashtags
               </h2>
               <CopyButton text={kit.hashtags.join(" ")} what="hashtags" label="Copy" className="-mr-3.5" />

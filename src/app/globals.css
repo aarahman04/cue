@@ -12,6 +12,7 @@
 }
 :root {
   --glide: cubic-bezier(0.32, 0.72, 0, 1);
+  --soft: #37466b; /* quiet ink that still reads on either colour */
 }
 
 /* Each kind of release has its own colour, headline type and way of writing: songs by hand on
@@ -25,15 +26,10 @@
   --display-weight: 800;
   --display-leading: 1;
   --write-font: var(--font-shantell), "Comic Sans MS", cursive;
-  --write-line: #d5dbe3;
-  --page-line: #d5dbe3;
-  --go: var(--color-ink);
-  --go-ink: var(--color-white);
-  --page: var(--color-white);
-  --page-ink: var(--color-ink);
-  --page-soft: var(--color-muted);
-  --page-bad: var(--color-bad);
-  --write-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 256 256'%3E%3Cpath d='M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM192,108.68,147.31,64l24-24L216,84.68Z' fill='%2317264a' stroke='%23fff' stroke-width='18' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 3 25, text;
+  --write-cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 256 256'%3E%3Cpath d='M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM192,108.68,147.31,64l24-24L216,84.68Z' fill='%2317264a' stroke='%23fff' stroke-width='18' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E")
+      3 25,
+    text;
 }
 [data-type="film"] {
   --stock: #ffd058;
@@ -41,36 +37,36 @@
   --display-weight: 400;
   --display-leading: 0.92;
   --write-font: var(--font-courier), "Courier New", monospace;
-  --write-line: transparent;
-  --page-line: #44527a;
-  --go: var(--color-white);
-  --go-ink: var(--color-ink);
-  --page: var(--color-ink);
-  --page-ink: var(--color-white);
-  --page-soft: #b9c3da;
-  --page-bad: #ffb3a8;
-  --write-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 256 256'%3E%3Cpath d='M88 32h28l12 10 12-10h28v22h-29v148h29v22h-28l-12-10-12 10H88v-22h29V54H88z' fill='%2317264a' stroke='%23fff' stroke-width='18' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 14 14, text;
+  --write-cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 256 256'%3E%3Cpath d='M88 32h28l12 10 12-10h28v22h-29v148h29v22h-28l-12-10-12 10H88v-22h29V54H88z' fill='%2317264a' stroke='%23fff' stroke-width='18' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E")
+      14 14,
+    text;
 }
 
 @layer base {
   html {
-    scrollbar-gutter: stable;
     background: #a7d4e4;
     transition: background-color 500ms;
     interpolate-size: allow-keywords;
     -webkit-text-size-adjust: 100%;
   }
-  html:has([data-type="film"] > header) {
+  html:has([data-type="film"] > .masthead) {
     background: #ffd058;
   }
   [data-type] {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 256 256'%3E%3Cpath d='M220.49,207.8,207.8,220.49a12,12,0,0,1-17,0l-56.57-56.57L115,214.08l-.13.33A15.84,15.84,0,0,1,100.26,224l-.78,0a15.82,15.82,0,0,1-14.41-11L32.8,52.92A15.95,15.95,0,0,1,52.92,32.8L213,85.07a16,16,0,0,1,1.41,29.8l-.33.13-50.16,19.27,56.57,56.56A12,12,0,0,1,220.49,207.8Z' fill='%2317264a' stroke='%23fff' stroke-width='18' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 3 3, auto;
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 256 256'%3E%3Cpath d='M220.49,207.8,207.8,220.49a12,12,0,0,1-17,0l-56.57-56.57L115,214.08l-.13.33A15.84,15.84,0,0,1,100.26,224l-.78,0a15.82,15.82,0,0,1-14.41-11L32.8,52.92A15.95,15.95,0,0,1,52.92,32.8L213,85.07a16,16,0,0,1,1.41,29.8l-.33.13-50.16,19.27,56.57,56.56A12,12,0,0,1,220.49,207.8Z' fill='%2317264a' stroke='%23fff' stroke-width='18' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E")
+        3 3,
+      auto;
   }
   button,
   select,
   summary,
   label:has(input[type="radio"]) {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 256 256'%3E%3Cpath d='M224,104v50.93c0,46.2-36.85,84.55-83,85.06A83.71,83.71,0,0,1,80.6,215.4C58.79,192.33,34.15,136,34.15,136a16,16,0,0,1,6.53-22.23c7.66-4,17.1-.84,21.4,6.62l21,36.44a6.09,6.09,0,0,0,6,3.09l.12,0A8.19,8.19,0,0,0,96,151.74V32a16,16,0,0,1,16.77-16c8.61.4,15.23,7.82,15.23,16.43V104a8,8,0,0,0,8.53,8,8.17,8.17,0,0,0,7.47-8.25V88a16,16,0,0,1,16.77-16c8.61.4,15.23,7.82,15.23,16.43V112a8,8,0,0,0,8.53,8,8.17,8.17,0,0,0,7.47-8.25v-7.28c0-8.61,6.62-16,15.23-16.43A16,16,0,0,1,224,104Z' fill='%2317264a' stroke='%23fff' stroke-width='18' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 12 2, pointer;
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 256 256'%3E%3Cpath d='M224,104v50.93c0,46.2-36.85,84.55-83,85.06A83.71,83.71,0,0,1,80.6,215.4C58.79,192.33,34.15,136,34.15,136a16,16,0,0,1,6.53-22.23c7.66-4,17.1-.84,21.4,6.62l21,36.44a6.09,6.09,0,0,0,6,3.09l.12,0A8.19,8.19,0,0,0,96,151.74V32a16,16,0,0,1,16.77-16c8.61.4,15.23,7.82,15.23,16.43V104a8,8,0,0,0,8.53,8,8.17,8.17,0,0,0,7.47-8.25V88a16,16,0,0,1,16.77-16c8.61.4,15.23,7.82,15.23,16.43V112a8,8,0,0,0,8.53,8,8.17,8.17,0,0,0,7.47-8.25v-7.28c0-8.61,6.62-16,15.23-16.43A16,16,0,0,1,224,104Z' fill='%2317264a' stroke='%23fff' stroke-width='18' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E")
+        12 2,
+      pointer;
   }
   textarea,
   input:not([type="radio"]) {
@@ -91,11 +87,34 @@
 }
 
 @layer components {
-  .gutter {
-    margin-inline: auto;
-    width: 100%;
-    max-width: 1480px;
-    padding-inline: 16px;
+  :root {
+    --edge: 16px; /* space between text and the side of its half */
+  }
+  .gutter,
+  .panel,
+  .masthead {
+    padding-inline: var(--edge);
+  }
+  /* Two halves that meet edge to edge: colour on one side, a picture on the other. */
+  .split {
+    display: grid;
+    flex: 1;
+  }
+  .panel {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+  }
+  .masthead {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    display: flex;
+    height: 56px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    view-transition-name: masthead;
   }
   .wordmark,
   .display {
@@ -111,10 +130,26 @@
     letter-spacing: 0;
   }
   .headline {
-    font-size: clamp(min(3.1rem, 14vw), 8.4vw, 8.2rem);
+    font-size: clamp(2.6rem, min(7.4vw, 14.5vh), 9rem);
+    line-height: 0.94;
   }
   [data-type="film"] .headline {
-    font-size: clamp(4.1rem, 11vw, 10.6rem);
+    font-size: clamp(3.4rem, min(9.6vw, 14.2vh), 12rem);
+    line-height: 0.86;
+  }
+  [data-screen="loading"] .headline {
+    font-size: clamp(4rem, min(11.4vw, 24vh), 15rem);
+  }
+  .idea {
+    display: -webkit-box;
+    max-width: 48ch;
+    margin-top: 14px;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-family: var(--write-font);
+    font-size: clamp(1.1rem, 1.7vw, 1.75rem);
+    line-height: 1.4;
   }
 
   .btn {
@@ -141,13 +176,37 @@
     color: var(--color-white);
   }
 
+  /* The main button runs the full width of its half, along the bottom edge. */
   .go {
-    background: var(--go);
-    color: var(--go-ink);
-    --wipe: var(--stock);
-    transition:
-      background-color 500ms,
-      color 240ms;
+    margin: auto calc(var(--edge) * -1) 0;
+    min-height: clamp(60px, 11vh, 108px);
+    background: var(--color-ink);
+    color: var(--color-white);
+    font-family: var(--display-font);
+    font-size: clamp(1.75rem, 5.2vh, 3rem);
+    font-weight: var(--display-weight);
+    --wipe: var(--color-white);
+  }
+  .go:focus-visible {
+    outline-color: var(--color-white);
+    outline-offset: -8px;
+  }
+
+  .kind {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    font-weight: 600;
+  }
+  .kind[data-on="true"] {
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+  .kind:has(:focus-visible) {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
   }
 
   /* Colour wipes in from the left on the way in and leaves to the right on the way out. */
@@ -170,7 +229,7 @@
     width: 100%;
     min-height: 44px;
     appearance: none;
-    border-bottom: 2px solid var(--page-soft);
+    border-bottom: 2px solid var(--soft);
     border-radius: 0;
     background: transparent;
     font-size: 16px; /* below 16px, iOS zooms the page on focus */
@@ -178,50 +237,91 @@
   }
   .field:hover,
   .field:focus {
-    border-color: var(--page-ink);
-  }
-  .page :focus-visible {
-    outline-color: var(--page-ink);
-  }
-  .page .go:focus-visible {
-    outline-offset: -7px;
-    outline-color: var(--go-ink);
-  }
-  .field > option {
-    background: var(--page);
+    border-color: var(--color-ink);
   }
 
-  .page {
-    background: var(--page);
-    color: var(--page-ink);
-    transition:
-      background-color 500ms,
-      color 500ms;
-  }
-  .page ::placeholder {
-    color: var(--page-soft);
-  }
-  .page ::selection {
-    background: var(--stock);
-    color: var(--color-ink);
-  }
-
+  /* Writing sits straight on the five lines. The backdrop reads this box to know where they go. */
   .writing {
+    --rule: clamp(36px, 6.2vh, 60px);
     display: block;
     width: 100%;
+    height: calc(var(--rule) * 5);
+    margin-top: 6px;
     resize: none;
-    field-sizing: content;
-    min-height: calc(var(--rule) * 3);
-    max-height: calc(var(--rule) * 8);
-    scrollbar-color: var(--page-soft) transparent;
-    scrollbar-width: thin;
+    background: transparent;
     outline: none;
-    --rule: 38px;
-    background: linear-gradient(transparent calc(var(--rule) - 1px), var(--write-line) 0) local 0 0 / 100%
-      var(--rule);
+    scrollbar-color: var(--color-ink) transparent;
+    scrollbar-width: thin;
     font-family: var(--write-font);
-    font-size: 24px;
+    font-size: calc(var(--rule) * 0.6);
+    font-weight: 500;
     line-height: var(--rule);
+  }
+  [data-type="film"] .writing {
+    font-size: calc(var(--rule) * 0.52);
+  }
+  .writing::placeholder {
+    color: var(--soft);
+  }
+
+  .title-row {
+    padding-block: clamp(4px, 0.9vh, 12px);
+    font-size: clamp(1.32rem, min(2.35vw, 4.1vh), 2.9rem);
+    line-height: 1.12;
+  }
+  [data-type="film"] .title-row {
+    font-size: clamp(1.7rem, min(3.1vw, 5.5vh), 3.8rem);
+    line-height: 1.02;
+  }
+
+  .poster {
+    container-type: inline-size;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    min-width: 0;
+    height: min(100vw, 52svh);
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+    background: var(--poster);
+    color: var(--poster-ink, var(--color-white));
+    transition:
+      background-color 600ms var(--glide),
+      color 400ms;
+  }
+  .poster svg {
+    transition: stroke 600ms var(--glide);
+  }
+  [data-poster="0"] {
+    --poster: #d43a26;
+    --poster-art: #ffc2b0;
+  }
+  [data-poster="1"] {
+    --poster: #f7b3c6;
+    --poster-art: #c21f4e;
+    --poster-ink: #4d0c26;
+  }
+  [data-poster="2"] {
+    --poster: #0d5c4b;
+    --poster-art: #ffd058;
+  }
+  [data-poster="3"] {
+    --poster: #2747c4;
+    --poster-art: #ff9d7e;
+  }
+  [data-poster="4"] {
+    --poster: #fff;
+    --poster-art: #2747c4;
+    --poster-ink: var(--color-ink);
+  }
+  .poster-text {
+    position: relative;
+    padding: 5cqw var(--edge) 6cqw;
+  }
+  [data-poster="picture"] .poster-text {
+    padding-top: 30cqw;
+    background: linear-gradient(to top, rgb(10 16 36 / 0.78), transparent);
   }
 
   /* A hidden copy of the text sizes the grid cell, so the textarea never scrolls. */
@@ -271,7 +371,10 @@
   }
 
   .icon {
-    transition: rotate 320ms, translate 320ms, scale 320ms;
+    transition:
+      rotate 320ms,
+      translate 320ms,
+      scale 320ms;
   }
   .slate-arm {
     rotate: -16deg;
@@ -308,6 +411,9 @@
     .btn-solid:hover,
     .go:hover {
       color: var(--color-ink);
+    }
+    .kind:not([data-on="true"]):hover {
+      background: color-mix(in srgb, var(--color-ink) 12%, transparent);
     }
     .pick:not([data-on="true"]):hover::before {
       opacity: 0.12;
@@ -361,8 +467,12 @@
   }
 
   .strip {
-    flex: 1 1 84px;
+    flex: 1 1 128px;
     transition: flex-grow 420ms var(--glide);
+  }
+  /* Taller, so the picture has room for both the astronaut and the Earth. */
+  .strip:first-child {
+    flex: 1.5 1 224px;
   }
   .strip img {
     transition: scale 600ms var(--glide);
@@ -375,14 +485,42 @@
     outline-color: var(--color-white);
     outline-offset: -6px;
   }
-  .card-text {
-    background: linear-gradient(to top, rgb(10 16 36 / 0.72), transparent 85%);
-  }
 
   /* Phones get smaller boxes and type. Tap targets stay at 44px and typed text at 16px or more. */
   @media (width >= 40rem) {
-    .gutter {
-      padding-inline: 40px;
+    :root {
+      --edge: 40px;
+    }
+    .masthead {
+      height: 80px;
+    }
+  }
+  @media (width >= 64rem) {
+    :root {
+      --edge: clamp(32px, 3.6vw, 72px);
+    }
+    .split {
+      grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+    }
+    .go {
+      position: sticky; /* always in reach, even on a short laptop screen */
+      bottom: 0;
+    }
+    main > .split:first-child {
+      min-height: 100dvh;
+    }
+    .poster {
+      height: auto;
+    }
+    /* On the start screen the pictures own the right-hand side, so the bar stops where they begin. */
+    [data-screen="start"] .masthead {
+      right: 44%;
+    }
+    [data-screen="kit"] .wordmark {
+      color: var(--color-white);
+    }
+    [data-screen="kit"]:has(:is([data-poster="1"], [data-poster="4"])) .wordmark {
+      color: var(--color-ink);
     }
   }
   @media (width < 40rem) {
@@ -390,8 +528,7 @@
       padding: 0 12px;
     }
     .writing {
-      --rule: 30px;
-      font-size: 19px;
+      --rule: 38px;
     }
   }
 
@@ -414,9 +551,17 @@
     animation: fade 500ms ease-out 500ms both;
   }
   .art-line {
+    stroke-dasharray: 1 2;
+    animation: draw 1100ms var(--glide) both;
+    animation-delay: calc(200ms + var(--i) * 90ms);
     transition:
-      d 600ms var(--glide),
-      fill-opacity 500ms;
+      d 700ms var(--glide),
+      stroke-width 700ms var(--glide);
+    transition-delay: calc(var(--i) * 30ms);
+  }
+  /* A sample's picture eases closer, like a slow camera move, then stays put. */
+  .drift {
+    animation: drift 9s cubic-bezier(0.2, 0.6, 0.3, 1) both;
   }
 
   .swap {
@@ -471,6 +616,16 @@
   }
 }
 
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1.5;
+  }
+}
+@keyframes drift {
+  to {
+    scale: 1.07;
+  }
+}
 @keyframes land {
   from {
     opacity: 0;
@@ -546,6 +701,16 @@
 }
 ::view-transition-new(.screen-in) {
   animation: fade 260ms ease-out 170ms both;
+}
+::view-transition-group(masthead) {
+  z-index: 3;
+  animation: none;
+}
+::view-transition-old(masthead) {
+  display: none;
+}
+::view-transition-new(masthead) {
+  animation: none;
 }
 /* Words set on a picture stay above it while it travels, and appear once it is nearly there. */
 .words {
