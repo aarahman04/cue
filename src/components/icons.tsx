@@ -64,7 +64,7 @@ export function TypeIcon({
 
 export function Tick() {
   return (
-    <svg viewBox="0 0 26 26" className="tick size-[26px] rounded-full" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 26 26" className="tick size-[22px] sm:size-[26px] rounded-full" fill="none" aria-hidden="true">
       <circle cx="13" cy="13" r="12" fill="#fff" stroke="currentColor" strokeWidth="1.75" />
       <circle className="tick-fill" cx="13" cy="13" r="12" fill="currentColor" />
       <path

@@ -180,10 +180,12 @@
     scrollbar-color: var(--page-soft) transparent;
     scrollbar-width: thin;
     outline: none;
-    background: linear-gradient(transparent 30px, var(--write-line) 30px) local 0 0 / 100% 31px;
+    --rule: 31px;
+    background: linear-gradient(transparent calc(var(--rule) - 1px), var(--write-line) 0) local 0 0 / 100%
+      var(--rule);
     font-family: var(--write-font);
     font-size: 20px;
-    line-height: 31px;
+    line-height: var(--rule);
   }
 
   /* A hidden copy of the text sizes the grid cell, so the textarea never scrolls. */
@@ -203,7 +205,7 @@
     overflow: hidden;
     overflow-wrap: anywhere;
     resize: none;
-    padding: 10px 0;
+    padding: 11px 0;
     border-radius: 4px;
     font: inherit;
     letter-spacing: inherit;
@@ -310,6 +312,23 @@
     .example:hover .underline-in {
       background-position: 0 100%;
       background-size: 100% 1.5px;
+    }
+  }
+
+  /* Phones get smaller boxes and type. Tap targets stay at 44px and typed text at 16px or more. */
+  @media (width < 40rem) {
+    .box,
+    .page {
+      border-radius: 16px;
+    }
+    .btn {
+      padding: 0 14px 0 12px;
+      font-size: 15px;
+    }
+    .writing {
+      --rule: 27px;
+      height: calc(var(--rule) * 3);
+      font-size: 17px;
     }
   }
 

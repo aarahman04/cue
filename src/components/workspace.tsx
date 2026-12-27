@@ -133,9 +133,9 @@ export function Workspace() {
       data-type={brief.type}
       className="lg:grid lg:grid-cols-[38fr_62fr]"
     >
-      <div className="bg-stock px-5 pt-3 pb-8 transition-colors duration-500 sm:px-10 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:[scrollbar-color:var(--color-ink)_transparent] lg:[scrollbar-width:thin]">
+      <div className="bg-stock px-4 pt-2 pb-5 sm:pt-3 sm:pb-8 transition-colors duration-500 sm:px-10 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:[scrollbar-color:var(--color-ink)_transparent] lg:[scrollbar-width:thin]">
         <header className="flex min-h-11 items-center justify-between">
-          <p className="display text-[2rem]">Cue</p>
+          <p className="display text-[1.65rem] sm:text-[2rem]">Cue</p>
           {(kit || brief.topic || extras > 0 || pending) && (
             <button type="button" onClick={startOver} className="btn wipe -mr-3">
               Start over
@@ -143,7 +143,7 @@ export function Workspace() {
           )}
         </header>
 
-        <h1 className="display mt-6 text-[clamp(3.1rem,4.9vw,4.7rem)] lg:mt-10">
+        <h1 className="display mt-2 text-[2.5rem] sm:mt-6 sm:text-[clamp(3.1rem,4.9vw,4.7rem)] lg:mt-10">
           Got a{" "}
           <span key={brief.type} className="word">
             {film ? "film" : "song"}
@@ -151,22 +151,22 @@ export function Workspace() {
           ?<br />
           Let’s name it.
         </h1>
-        <p className="mt-4 max-w-[40ch] text-lg leading-snug">
+        <p className="mt-3 max-w-[40ch] leading-snug sm:mt-4 sm:text-lg">
           Tell Cue what it’s about. You get YouTube titles, a description and hashtags back.
         </p>
 
-        <form onSubmit={submit} noValidate className="mt-6 max-w-xl">
+        <form onSubmit={submit} noValidate className="mt-4 max-w-xl sm:mt-6">
           <fieldset>
             <legend className="sr-only">What are you releasing?</legend>
-            <div className="relative isolate grid grid-cols-2 rounded-full bg-white/50 p-1.5 has-focus-visible:outline-3">
+            <div className="relative isolate grid grid-cols-2 rounded-full bg-white/50 p-1 sm:p-1.5 has-focus-visible:outline-3">
               <span
                 aria-hidden="true"
-                className={`absolute inset-y-1.5 left-1.5 -z-1 w-[calc(50%-6px)] rounded-full bg-ink transition-transform duration-400 ${film ? "translate-x-full" : ""}`}
+                className={`absolute inset-y-1 left-1 -z-1 w-[calc(50%-4px)] sm:inset-y-1.5 sm:left-1.5 sm:w-[calc(50%-6px)] rounded-full bg-ink transition-transform duration-400 ${film ? "translate-x-full" : ""}`}
               />
               {(["song", "film"] as const).map((type) => (
                 <label
                   key={type}
-                  className="flex min-h-12 items-center justify-center gap-2.5 text-lg font-semibold transition-colors has-checked:text-white"
+                  className="flex min-h-11 items-center justify-center gap-2 font-semibold sm:min-h-12 sm:gap-2.5 sm:text-lg transition-colors has-checked:text-white"
                 >
                   <input
                     type="radio"
@@ -176,16 +176,16 @@ export function Workspace() {
                     onChange={() => dispatch({ do: "brief", change: { type } })}
                     className="sr-only"
                   />
-                  <TypeIcon type={type} />
+                  <TypeIcon type={type} className="size-5 sm:size-6" />
                   {type === "song" ? "Song" : "Short film"}
                 </label>
               ))}
             </div>
           </fieldset>
 
-          <div className="mt-4">
-            <div className="field page px-5 pt-1 pb-3">
-              <div className="flex min-h-12 items-center justify-between gap-3">
+          <div className="mt-3 sm:mt-4">
+            <div className="field page px-4 pt-0 pb-2.5 sm:px-5 sm:pt-1 sm:pb-3">
+              <div className="flex min-h-10 items-center justify-between gap-3 sm:min-h-12">
                 <label htmlFor="topic" className="font-bold">
                   The idea or working title
                 </label>
@@ -222,12 +222,12 @@ export function Workspace() {
             )}
           </div>
 
-          <details className="group mt-2">
+          <details className="group mt-1 sm:mt-2">
             <summary className="btn wipe -ml-3 marker:content-none">
               <Icon name="down" className="size-4 group-open:rotate-180" />
               Mood, audience and tone {extras ? `(${extras} set)` : "(optional)"}
             </summary>
-            <div className="grid gap-3 pt-1 pb-4 sm:grid-cols-2">
+            <div className="grid gap-3 pt-1 pb-3 min-[360px]:grid-cols-2 sm:pb-4">
               <Detail
                 id="mood"
                 label="Mood"
@@ -259,7 +259,7 @@ export function Workspace() {
                   />
                 </div>
               </div>
-              <div className="sm:col-span-2">
+              <div className="min-[360px]:col-span-2">
                 <Detail
                   id="audience"
                   label="Audience"
@@ -274,7 +274,7 @@ export function Workspace() {
           <button
             type="submit"
             aria-disabled={pending}
-            className="btn btn-solid wipe mt-2 min-h-14 w-full text-lg [--wipe:var(--color-white)]"
+            className="btn btn-solid wipe mt-1 min-h-12 w-full text-[17px] sm:mt-2 sm:min-h-14 sm:text-lg [--wipe:var(--color-white)]"
           >
             {pending && <TypeIcon type={brief.type} busy />}
             {pending ? "Generating…" : "Generate ideas"}
@@ -282,7 +282,7 @@ export function Workspace() {
           {error && !error.field && (
             <Problem>{error.message}</Problem>
           )}
-          <p className="mt-3 text-sm">
+          <p className="mt-2.5 text-[13px] leading-snug sm:mt-3 sm:text-sm">
             Your brief goes to an AI model through OpenRouter. Check the copy before you publish.
           </p>
         </form>
@@ -291,19 +291,19 @@ export function Workspace() {
       <main
         aria-labelledby="results-heading"
         aria-busy={pending}
-        className="min-w-0 px-5 py-8 sm:px-10 lg:px-14 lg:py-10"
+        className="min-w-0 px-4 py-5 sm:px-10 sm:py-8 lg:px-14 lg:py-10"
       >
         <div className="mx-auto max-w-[820px]">
-          <div className="mb-5 flex min-h-11 flex-wrap items-center justify-between gap-x-6">
+          <div className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3 sm:mb-5 sm:gap-x-6">
             <h2
               ref={resultsRef}
               id="results-heading"
               tabIndex={-1}
-              className="display scroll-mt-6 text-[2.4rem] outline-none"
+              className="display scroll-mt-4 text-[1.75rem] sm:scroll-mt-6 sm:text-[2.4rem] outline-none"
             >
               {kit ? (sample ? "Sample kit" : "Your kit") : pending ? "Writing your kit" : "Or open a sample"}
             </h2>
-            <div className="flex flex-wrap max-sm:-ml-3 sm:-mr-3">
+            <div className="-mx-3 flex flex-wrap">
               {previous && !pending && (
                 <button
                   type="button"
@@ -316,7 +316,9 @@ export function Workspace() {
                   className="btn wipe"
                 >
                   <Icon name="undo" />
-                  Restore previous
+                  <span>
+                    Restore<span className="max-sm:sr-only"> previous</span>
+                  </span>
                 </button>
               )}
               {kit && (
@@ -338,11 +340,12 @@ export function Workspace() {
           </p>
 
           {kit && sample && (
-            <div className="rise mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-[22px] bg-stock py-2 pr-2 pl-5">
-              <p className="min-w-0 flex-1 basis-64 py-1 font-medium">
-                Written in advance, not by live AI. For fresh results, choose Generate ideas.
+            <div className="rise mb-3 flex items-center justify-between gap-x-3 rounded-2xl bg-stock py-2 pr-1 pl-4 max-sm:text-sm sm:mb-5 sm:rounded-[22px] sm:pr-2 sm:pl-5">
+              <p className="min-w-0 flex-1 py-1 leading-snug font-medium text-balance">
+                Written in advance, not by live AI.
+                <span className="max-sm:sr-only"> For fresh results, choose Generate ideas.</span>
               </p>
-              <button type="button" onClick={closeSample} className="btn wipe max-sm:-ml-3">
+              <button type="button" onClick={closeSample} className="btn wipe">
                 See all samples
               </button>
             </div>
@@ -361,45 +364,44 @@ export function Workspace() {
             <Loading />
           ) : (
             <>
-              <ul className="grid gap-x-6 gap-y-7 sm:grid-cols-2">
+              <ul className="grid gap-2.5 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-7">
                 {SAMPLES.map((example, index) => (
                   <li key={example.topic} className={index === 0 ? "sm:row-span-2" : ""}>
                     <button
                       type="button"
                       onClick={() => openSample(example)}
-                      className="example flex h-full w-full flex-col rounded-[22px] text-left"
+                      className="example flex h-full w-full rounded-2xl text-left max-sm:items-center max-sm:bg-white max-sm:p-2 sm:flex-col sm:rounded-[22px]"
                     >
                       <span
-                        className={`relative w-full flex-1 overflow-hidden rounded-[22px] max-sm:aspect-[8/5] ${index === 0 ? "" : "sm:aspect-[8/5]"}`}
+                        className={`relative overflow-hidden max-sm:size-20 max-sm:shrink-0 max-sm:rounded-xl sm:w-full sm:flex-1 sm:rounded-[22px] ${index === 0 ? "" : "sm:aspect-[8/5]"}`}
                       >
                         <Image
                           src={example.image}
                           alt=""
                           fill
-                          sizes="(width < 40rem) 100vw, 400px"
-                          className="object-cover max-sm:object-[50%_12%]"
+                          sizes="(width < 40rem) 160px, 400px"
+                          className="object-cover max-sm:object-[50%_15%]"
                         />
                       </span>
                       <span
                         data-type={example.type}
-                        className="flex w-full gap-3 px-1 pt-3.5 text-[17px] leading-snug font-medium"
+                        className="flex w-full gap-3 leading-snug max-sm:px-3 max-sm:text-[15px] max-sm:text-balance sm:px-1 sm:pt-3.5 sm:text-[17px] font-medium"
                       >
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-stock">
+                        <span className="flex size-9 shrink-0 items-center max-sm:hidden justify-center rounded-full bg-stock">
                           <TypeIcon type={example.type} className="size-5" />
                         </span>
                         <span>
-                          <span className="sr-only">
-                            {example.type === "song" ? "Song: " : "Short film: "}
-                          </span>
                           <span className="underline-in">{example.topic}</span>
-                          <span className="mt-1 block text-sm text-muted">Open sample kit</span>
+                          <span className="mt-1 block text-sm text-muted">
+                            Open {example.type} sample
+                          </span>
                         </span>
                       </span>
                     </button>
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 text-sm text-muted">
+              <p className="mt-3 text-sm text-muted sm:mt-5">
                 Samples were written in advance, so they work without an API key.
               </p>
             </>
