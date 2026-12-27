@@ -1,12 +1,18 @@
 # Cue
 
-Tell Cue about your song or short film. It suggests five YouTube titles, and writes a description and a set of hashtags for each one, using an open AI model that can run on your own computer for free.
+Cue is an idea generator for songs and short films going on YouTube. Tell it what yours is about, and it gives you five title ideas, each with its own description and hashtags. It uses an open AI model that can run on your own computer for free.
 
-**[Open Cue](https://cue-tau-five.vercel.app)**. The six examples work there straight away. To write kits for your own ideas, [run it on your computer](#run-it-on-your-computer) with a free local AI model.
+**[Open Cue](https://cue-tau-five.vercel.app)**. The six examples work there straight away. To write kits for your own ideas, [run it on your computer](#run-it-on-your-computer) with a free AI model.
 
 It is for the last ten minutes before an upload, when the work is finished and the text boxes are still empty.
 
 ![The song and film start screens, a finished kit, and the description and hashtags for one title](docs/desktop.jpg)
+
+## Watch it
+
+[![Watch the 4-minute video](docs/video.jpg)](https://cue-tau-five.vercel.app/demo.mp4)
+
+**[Watch the 4-minute video](https://cue-tau-five.vercel.app/demo.mp4)**, with sound. It shows a song and a film going from idea to finished kit with the AI running on a laptop, then the website, then the phone layout.
 
 ## How it works
 
@@ -21,9 +27,19 @@ No AI set up yet? Open one of the six finished examples, three songs and three f
 
 ## Run it on your computer
 
-These steps are for Windows PowerShell. On a Mac or Linux, install [Node.js](https://nodejs.org) 22.12 or newer, [Git](https://git-scm.com) and [Ollama](https://ollama.com/download) from their websites, then start at step 3.
+Everything here is free. There is no key and no account, and your idea stays on your computer.
 
-**1. Install Node.js, Git and Ollama.** Ollama is the free program that runs AI models on your own computer.
+**You need** about 10 GB of free disk space and an internet connection for the downloads. It was built and tested on a laptop with 16 GB of memory and no graphics card.
+
+### 1. Install three programs
+
+| Program | What it does |
+| --- | --- |
+| [Node.js](https://nodejs.org) 22.12 or newer | Runs Cue |
+| [Git](https://git-scm.com) | Downloads Cue |
+| [Ollama](https://ollama.com/download) | Runs the AI on your computer |
+
+**Windows:** open PowerShell and run these one at a time.
 
 ```powershell
 winget install OpenJS.NodeJS.LTS
@@ -31,28 +47,45 @@ winget install Git.Git
 winget install Ollama.Ollama
 ```
 
-**2. Close PowerShell and open it again**, so it can find the new programs. Check Ollama:
+**Mac or Linux:** install each one from its link in the table.
 
-```powershell
-ollama --version
+Then **close the terminal and open a new one**, so it can find the new programs.
+
+### 2. Set up the AI
+
+Open the Ollama app once. It then waits in the background. On Linux, or if you have no app, run `ollama serve` and leave that terminal open.
+
+Download the AI model. It is about 6 GB, so this takes a while, but only once.
+
 ```
-
-**3. Download the AI model.** It is about 6 GB, so this takes a while, but only once.
-
-```powershell
 ollama pull gemma4:e4b-it-qat
 ```
 
-**4. Get Cue and start it.**
+Check that it is there. The list should show `gemma4:e4b-it-qat`.
 
-```powershell
+```
+ollama list
+```
+
+### 3. Download Cue
+
+```
 git clone https://github.com/aarahman04/cue.git
 cd cue
 npm install
+```
+
+If Windows says that running scripts is disabled, type `npm.cmd` in place of `npm`, here and in the next step.
+
+### 4. Start Cue
+
+```
 npm run dev
 ```
 
-**5. Open http://localhost:3000** and generate something. There is no key and no account, and your idea stays on your computer.
+Open **http://localhost:3000**, describe a song or film and press **Generate ideas**. The first kit is the slowest, because the model has to load.
+
+**To stop,** press Ctrl+C in the terminal. **To start again another day,** open Ollama, then run `npm run dev` in the `cue` folder. You don't need to repeat the other steps.
 
 ### If something goes wrong
 
@@ -62,6 +95,8 @@ npm run dev
 | The first kit is slow | The model has to load into memory first. Cue starts loading it when you open the page, and it stays loaded for 30 minutes. |
 | Every kit is slow | Without a graphics card, the processor does all the work. See the timings below, or try a smaller model. |
 | "npm cannot be loaded because running scripts is disabled" | Use `npm.cmd` in place of `npm`. |
+| "winget", "git", "npm" or "ollama" is not recognized | Close the terminal and open a new one. If it still fails, install that program from its website. |
+| http://localhost:3000 shows something else | Another program is using that address. Open the one that `npm run dev` printed. |
 
 ### Choosing another model
 
