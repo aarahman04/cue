@@ -11,6 +11,8 @@ export type Session = {
   kit: Kit | null;
   selected: number;
   sample: number | null;
+  /** What was in the form before a sample was opened. */
+  draft: Brief | null;
   /** The last kit that was replaced or cleared, with any edits, so it can be restored. */
   previous: Snapshot | null;
   pending: boolean;
@@ -24,6 +26,7 @@ export const initialSession: Session = {
   kit: null,
   selected: 0,
   sample: null,
+  draft: null,
   previous: null,
   pending: false,
   error: null,
@@ -39,12 +42,13 @@ type Action =
   | { do: "edit"; kit: Kit }
   | { do: "select"; index: number }
   | { do: "cancel" }
+  | { do: "home" }
   | { do: "revise" }
   | { do: "restore" }
   | { do: "reset" };
 
-const snapshot = ({ brief, kit, selected, sample }: Session) =>
-  kit ? { brief, kit, selected, sample } : null;
+const snapshot = ({ brief, kit, selected, sample, previous }: Session) =>
+  kit ? { brief, kit, selected, sample } : previous;
 
 export function reduce(state: Session, action: Action): Session {
   switch (action.do) {
@@ -69,6 +73,7 @@ export function reduce(state: Session, action: Action): Session {
         brief: { ...emptyBrief, ...action.brief },
         kit: action.kit,
         sample: action.sample,
+        draft: state.sample === null ? state.brief : state.draft,
         previous: snapshot(state),
       };
     case "fail":
@@ -79,10 +84,18 @@ export function reduce(state: Session, action: Action): Session {
       return { ...state, selected: action.index };
     case "cancel":
       return { ...state, pending: false };
+    case "home":
+      return {
+        ...initialSession,
+        brief:
+          state.sample === null ? state.brief : (state.draft ?? { ...emptyBrief, type: state.brief.type }),
+        previous: snapshot(state),
+      };
     case "revise":
       return { ...initialSession, brief: state.brief, previous: snapshot(state) };
     case "restore":
-      return state.previous ? { ...initialSession, ...state.previous } : state;
+      // The form's words are kept, because going back from a sample returns to them.
+      return state.previous ? { ...initialSession, ...state.previous, draft: state.brief } : state;
     case "reset":
       return {
         ...initialSession,

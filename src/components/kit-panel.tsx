@@ -1,4 +1,3 @@
-import type { StaticImageData } from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import { formatKit, LIMITS, type Brief, type Kit } from "@/lib/kit";
 import { CopyButton } from "./copy-button";
@@ -9,14 +8,15 @@ type Props = {
   type: Brief["type"];
   kit: Kit;
   selected: number;
-  picture?: { image: StaticImageData; name: string };
+  /** Set for a sample: where its poster starts among the five, and the strip it grows out of. */
+  sample?: { art: number; name: string };
   onSelect: (index: number) => void;
   onEdit: (kit: Kit) => void;
   /** The heading and actions above the titles. */
   children: ReactNode;
 };
 
-export function KitPanel({ type, kit, selected, picture, onSelect, onEdit, children }: Props) {
+export function KitPanel({ type, kit, selected, sample, onSelect, onEdit, children }: Props) {
   const title = kit.titles[selected];
   const editTitle = (index: number, value: string) =>
     onEdit({
@@ -26,10 +26,10 @@ export function KitPanel({ type, kit, selected, picture, onSelect, onEdit, child
 
   return (
     <>
-      <div className="split max-sm:pt-14 sm:max-lg:pt-20">
-        <TitleCard type={type} title={title} art={selected} picture={picture} />
+      <div className="split max-sm:pt-12.5 sm:max-lg:pt-20">
+        <TitleCard type={type} title={title} art={selected + (sample?.art ?? 0)} sample={sample?.name} />
 
-        <section aria-labelledby="titles-heading" className="panel pt-3 pb-7 lg:pt-20 lg:pb-10">
+        <section aria-labelledby="titles-heading" className="panel pt-3 pb-7 lg:pt-18 lg:pb-6">
           {children}
           <h2 id="titles-heading" className="sr-only">
             Pick a title
@@ -44,9 +44,9 @@ export function KitPanel({ type, kit, selected, picture, onSelect, onEdit, child
                   data-line
                   data-on={chosen}
                   style={{ "--i": index } as CSSProperties}
-                  className="land pick wipe relative isolate flex items-start overflow-hidden [--wipe:var(--color-ink)]"
+                  className="land pick tint relative isolate flex items-start overflow-hidden [--tint:var(--color-ink)]"
                 >
-                  <label className="flex h-14 w-11 shrink-0 items-center justify-center sm:h-19">
+                  <label className="flex h-11.5 w-9 shrink-0 sm:w-11 items-center justify-center sm:h-19">
                     <input
                       type="radio"
                       name="title"
@@ -74,14 +74,14 @@ export function KitPanel({ type, kit, selected, picture, onSelect, onEdit, child
                       {title.length} characters{long && ", so YouTube may cut it off"}
                     </p>
                   </div>
-                  <span className="mt-1.5 sm:mt-4">
+                  <span className="max-sm:-mr-1 sm:mt-4">
                     <CopyButton text={title} what={`title ${index + 1}`} />
                   </span>
                 </li>
               );
             })}
           </ol>
-          <div className="mt-5 max-lg:hidden">
+          <div className="mt-3 max-lg:hidden">
             <CopyKit kit={kit} selected={selected} />
           </div>
         </section>
@@ -91,7 +91,7 @@ export function KitPanel({ type, kit, selected, picture, onSelect, onEdit, child
         <div className="split gap-y-6 pt-4 pb-6 sm:pt-10 sm:pb-14">
           <section aria-labelledby="description-heading" className="panel">
             <div className="flex min-h-11 items-center justify-between gap-3">
-              <h2 id="description-heading" className="display text-3xl sm:text-5xl">
+              <h2 id="description-heading" className="display text-2xl sm:text-5xl">
                 Description
               </h2>
               <CopyButton text={kit.description} what="description" label="Copy" className="-mr-3.5" />
@@ -114,7 +114,7 @@ export function KitPanel({ type, kit, selected, picture, onSelect, onEdit, child
 
           <section aria-labelledby="hashtags-heading" className="panel">
             <div className="flex min-h-11 items-center justify-between gap-3">
-              <h2 id="hashtags-heading" className="display text-3xl sm:text-5xl">
+              <h2 id="hashtags-heading" className="display text-2xl sm:text-5xl">
                 Hashtags
               </h2>
               <CopyButton text={kit.hashtags.join(" ")} what="hashtags" label="Copy" className="-mr-3.5" />
@@ -142,7 +142,7 @@ function CopyKit({ kit, selected }: Pick<Props, "kit" | "selected">) {
       text={formatKit(kit, selected)}
       what="full kit"
       label="Copy full kit"
-      className="btn-solid min-h-13 w-full text-lg [--wipe:var(--color-white)]"
+      className="btn-solid min-h-12 w-full sm:min-h-13 sm:text-lg [--tint:#2b3f70]"
     />
   );
 }

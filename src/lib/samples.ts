@@ -1,29 +1,23 @@
-import type { StaticImageData } from "next/image";
 import type { Brief, Kit } from "./kit";
-import astronaut from "../../public/examples/astronaut.jpg";
-import brawl from "../../public/examples/brawl.jpg";
-import city from "../../public/examples/city.jpg";
 
 type Sample = Pick<Brief, "type" | "topic"> & {
   name: string;
-  image: StaticImageData;
   kit: Kit;
 };
 
-/** Written in advance, so people can try Cue without an API key. Always shown as samples. */
+/** Written in advance, so people can try Cue without an API key. Always shown as samples, three for each kind. */
 export const SAMPLES: Sample[] = [
   {
     type: "film",
     name: "Lonely astronaut",
     topic: "A cinematic short about a lonely astronaut finding a signal from Earth.",
-    image: astronaut,
     kit: {
       titles: [
         "The Last Voice From Earth | Sci-Fi Short Film",
-        "An Astronaut Alone in Orbit Finally Hears From Home",
+        "Alone in Orbit, Then a Voice",
         "Signal From Home",
-        "What If Earth Called and You Couldn't Answer?",
-        "Someone Down There Is Still Talking",
+        "What If Earth Called?",
+        "Someone Is Still Talking",
       ],
       description: `An astronaut has been alone long enough to stop listening. Then the radio picks up a signal from Earth.
 
@@ -37,14 +31,13 @@ Best watched in the dark, with headphones. If you were up there, what would you 
     type: "song",
     name: "Night flight ballad",
     topic: "A slow synth ballad about the last look at your city from a night flight out.",
-    image: city,
     kit: {
       titles: [
         "Last Look at the City | Slow Synth Ballad",
         "Window Seat, Night Flight",
-        "A Synth Ballad for Leaving the City You Love",
+        "A Ballad for Leaving",
         "Every Light Down There Was Home",
-        "For Anyone Who Watched Their City Get Smaller",
+        "The City Got Smaller",
       ],
       description: `The plane turns, the wing dips, and for a few seconds your whole city fits in the window.
 
@@ -58,13 +51,12 @@ Play it on a late drive or a long flight. Which city did you leave? Tell us in t
     type: "film",
     name: "Rival buskers",
     topic: "A comedy short where two rival street musicians have to share one corner.",
-    image: brawl,
     kit: {
       titles: [
         "Two Buskers, One Corner | Comedy Short Film",
         "This Corner Is Taken",
-        "The Pettiest Music War on the Street",
-        "What Happens When Rival Buskers Have to Share?",
+        "The Pettiest War in Music",
+        "Two Buskers. One Hat.",
         "I Was Playing Here First",
       ],
       description: `There is one good corner on this street, and two musicians who both think it's theirs.
@@ -73,6 +65,66 @@ Neither will leave. Neither will play quietly. This comedy short is about rivalr
 
 Whose side are you on? Pick your busker in the comments.`,
       hashtags: ["#ShortFilm", "#ComedyShort", "#Comedy", "#Buskers", "#StreetMusicians", "#StreetMusic", "#IndieFilm", "#Rivals", "#FunnyShortFilm"],
+    },
+  },
+  {
+    type: "song",
+    name: "Kitchen radio",
+    topic: "A warm folk song about dancing with my grandmother to the kitchen radio.",
+    kit: {
+      titles: [
+        "Kitchen Radio | Warm Folk Song",
+        "She Always Led",
+        "Socks on the Kitchen Floor",
+        "Turn It Up, Grandma",
+        "What Song Was Playing?",
+      ],
+      description: `The kettle is on, the radio is a little out of tune, and my grandmother is already holding out her hand.
+
+This is a warm folk song about dancing in the kitchen with someone who always knew the steps. It is small, bright and made for singing along.
+
+Who taught you to dance? Tell us in the comments, and send this to them.`,
+      hashtags: ["#FolkSong", "#NewMusic", "#FolkMusic", "#Grandmother", "#Family", "#KitchenRadio", "#AcousticMusic", "#FeelGoodMusic", "#Memories"],
+    },
+  },
+  {
+    type: "song",
+    name: "First band practice",
+    topic: "A loud, happy punk song about our first band practice in a garage.",
+    kit: {
+      titles: [
+        "Nobody Can Play Yet | Garage Punk Song",
+        "Sorry to the Neighbours",
+        "Three Chords and a Lawnmower",
+        "Our First Practice Was Awful",
+        "Louder Than the Washing Machine",
+      ],
+      description: `Three chords, one working amp and a garage that still smells of cut grass. Nobody can play yet, and nobody cares.
+
+This is a loud, happy punk song about a first band practice: the wrong notes, the right people and the noise that comes out anyway.
+
+Were you ever in a terrible band? Give us its name in the comments.`,
+      hashtags: ["#PunkRock", "#GaragePunk", "#NewMusic", "#BandPractice", "#GarageBand", "#PopPunk", "#LoudMusic", "#FirstBand", "#IndieMusic"],
+    },
+  },
+  {
+    type: "film",
+    name: "The last bus",
+    topic: "A quiet drama about a bus driver on the final night shift before retirement.",
+    kit: {
+      titles: [
+        "Last Stop | Short Drama Film",
+        "The Driver Knows Your Name",
+        "One More Night on Route 9",
+        "Who Drives the Driver Home?",
+        "Thirty Years of Goodnight",
+      ],
+      description: `The same route, the same faces, one last time. Tomorrow someone else will be driving.
+
+This quiet short drama follows a bus driver through a final night shift, and the passengers who may not know it is the last one.
+
+Who do you see every day and never talk to? Tell us in the comments.`,
+      hashtags: ["#ShortFilm", "#Drama", "#ShortDrama", "#NightShift", "#BusDriver", "#Retirement", "#IndieFilm", "#QuietCinema", "#Filmmaking"],
     },
   },
 ];

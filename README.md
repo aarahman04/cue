@@ -12,13 +12,14 @@ It is for the last ten minutes before an upload, when the work is finished and t
 - Sets the chosen title as a poster. Each of the five titles gets its own colours and drawing, made from the same five lines.
 - Lets you play the five lines like strings. Pull one, type or pick a title. Sound is off until you switch it on.
 - Copies any title, the description, the hashtags, or the full kit as one block.
-- Opens three sample kits without an API key. They were written in advance and are labelled as samples.
-- Goes back to the idea to edit it, regenerates with new angles, and can restore the kit it replaced, edits included.
-- Remembers your last brief and kit in your own browser. **Start over** clears them.
+- Opens six sample kits without an API key, three songs and three films. Each types its idea in, then opens the same screen as a real kit. They were written in advance and are labelled as samples.
+- Goes home from anywhere with the Cue logo, **Back** or the browser's own back button, with your words still there.
+- Regenerates with new angles, and can restore the kit it replaced, edits included.
+- Remembers your last brief and kit in your own browser. **Clear** empties the form.
 
 ## Run it locally
 
-You need Node.js 22.12 or newer. The three samples work straight away. To generate kits for your own ideas, you also need an [OpenRouter](https://openrouter.ai) API key.
+You need Node.js 22.12 or newer. The samples work straight away. To generate kits for your own ideas, you also need an [OpenRouter](https://openrouter.ai) API key.
 
 ```bash
 npm install
@@ -52,7 +53,7 @@ src/app/api/generate/route.ts   POST endpoint: size limit, validation, rate limi
 src/lib/openrouter.ts           Prompt, provider call, provider error mapping
 src/lib/kit.ts                  Request and kit schemas (Zod), clean-up, copy format
 src/lib/errors.ts               Every error code, status and user-facing message
-src/lib/samples.ts              The three sample kits, written in advance
+src/lib/samples.ts              The six sample kits, written in advance
 src/lib/session.ts              Workspace state and browser storage
 src/lib/sound.ts                Plucked-string sound, made in the browser
 src/components/                 Screens, kit panel, title poster, animated backdrop, copy button
@@ -80,20 +81,12 @@ The model is asked for structured JSON, but its answer is not trusted. The serve
 
 ## Credits
 
-Designed and built with substantial help from an AI coding assistant, Claude Code. It also wrote the three sample kits. Generated kits come from the configured AI model.
+Designed and built with substantial help from an AI coding assistant, Claude Code. It also wrote the six sample kits. Generated kits come from the configured AI model.
 
-The typefaces are [Sansita Swashed](https://fonts.google.com/specimen/Sansita+Swashed) for song titles, [League Gothic](https://fonts.google.com/specimen/League+Gothic) for film titles, [Shantell Sans](https://github.com/arrowtype/shantell-sans) for writing about songs, [Courier Prime](https://fonts.google.com/specimen/Courier+Prime) for writing about films and [Gabarito](https://github.com/naipefoundry/gabarito) for everything else, all under the SIL Open Font License 1.1. Next.js downloads them at build time and serves them with the app.
+Songs are set in [Sansita Swashed](https://fonts.google.com/specimen/Sansita+Swashed), [Sansita](https://fonts.google.com/specimen/Sansita) Italic and [Alegreya Sans](https://fonts.google.com/specimen/Alegreya+Sans). Films are set in [Rakkas](https://fonts.google.com/specimen/Rakkas), based on the lettering of 1950s and 60s Egyptian movie posters, and [Special Gothic](https://fonts.google.com/specimen/Special+Gothic). They are all under the SIL Open Font License 1.1. Next.js downloads them at build time and serves them with the app.
 
 Most icons and the mouse pointers are from [Phosphor Icons](https://phosphoricons.com) (MIT). The clapperboard, speaker, tick and text cursor were drawn for this project.
 
 Songs are blue and films are yellow. The blue is Pale King's Blue from Sanzo Wada's 1930s *A Dictionary of Color Combinations*, using the value in [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT).
-
-The example pictures are in the public domain:
-
-- Astronaut: NASA, [S84-27031](https://images.nasa.gov/details/S84-27031), 1984. Cropped.
-- City at night: NASA, [ISS040-E-091208](https://images.nasa.gov/details/iss040e091208), 2014. Cropped.
-- Street musicians: Georges de La Tour, *The Musicians' Brawl*, 1620s, J. Paul Getty Museum, [via Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Georges_de_La_Tour_-_Rixe_de_musiciens_-_Google_Art_Project.jpg).
-
-NASA and the Getty do not endorse this project.
 
 Cue is independent and is not affiliated with YouTube or Google.

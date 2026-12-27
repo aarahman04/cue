@@ -1,75 +1,91 @@
-import Image, { type StaticImageData } from "next/image";
 import { ViewTransition, type CSSProperties } from "react";
 import type { Brief } from "@/lib/kit";
+import { playString } from "@/lib/sound";
 
 /** Letter widths of each display face, as a share of its size: on average, and in a word full of wide letters. */
-const LETTER = { song: 0.52, film: 0.38 };
-const WIDE_LETTER = { song: 0.66, film: 0.46 };
+const LETTER = { song: 0.52, film: 0.43 };
+const WIDE_LETTER = { song: 0.66, film: 0.57 };
 
 /** The largest size, in % of the poster's width, at which a title of any length still fits. */
 function fitTitle(text: string, type: Brief["type"]) {
   const letter = LETTER[type];
   const longest = Math.max(...text.split(/\s+/).map((word) => word.length), 1);
   return Math.min(
-    type === "film" ? 27 : 19,
+    type === "film" ? 23 : 19,
     Math.sqrt(3000 / (text.length * letter)),
     88 / (longest * WIDE_LETTER[type]),
   );
 }
 
-/** The chosen title as a poster, over a sample's picture or a drawing made from the five lines. */
+/** Colours and drawing number `n` for this kind of release. There are five of each. */
+export function posterLook(type: Brief["type"], n: number) {
+  const film = type === "film";
+  return { colours: (n + (film ? 3 : 0)) % 5, drawing: DRAWINGS[(n + (film ? 2 : 0)) % 5] };
+}
+
+/** Shakes a drawing's lines like plucked strings, and plays them if sound is on. */
+export function strum(root: Element, type: Brief["type"]) {
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  root.querySelectorAll(".art-line").forEach((line, i) => {
+    const delay = i * 45;
+    setTimeout(playString, delay, i, 0.4, type === "film");
+    if (still) return;
+    line.animate(
+      { translate: [0, 2.6, -2.1, 1.6, -1.1, 0.7, -0.3, 0].map((y) => `0 ${y}px`) },
+      { duration: 620 + i * 60, delay, easing: "ease-in-out" },
+    );
+  });
+}
+
+/** The chosen title as a poster, over a drawing made from the five lines. */
 export function TitleCard({
   type,
   title,
   art,
-  picture,
+  sample,
 }: {
   type: Brief["type"];
   title: string;
-  /** Which of the five drawings to use when there is no picture. */
+  /** Which of the five posters to use. */
   art: number;
-  /** A sample's picture, which moves here from the start screen. */
-  picture?: { image: StaticImageData; name: string };
+  /** For a sample, the name of the strip on the start screen that this poster grows out of. */
+  sample?: string;
 }) {
   // "Signal | Sci-Fi Short Film": the name goes big, the rest underneath.
   const [name, ...rest] = title.split(" | ");
   const text = name.trim() || "Untitled";
+  const { colours, drawing } = posterLook(type, art);
 
   return (
-    <div data-poster={picture ? "picture" : (art + (type === "film" ? 3 : 0)) % 5} className="poster">
-      {picture ? (
-        <ViewTransition name={picture.name} share="morph" default="none">
-          <div className="absolute inset-0 overflow-hidden bg-ink">
-            <Image
-              src={picture.image}
-              alt=""
-              fill
-              preload
-              sizes="(width < 64rem) 100vw, 56vw"
-              className="drift object-cover object-[50%_25%]"
-            />
-          </div>
-        </ViewTransition>
-      ) : (
-        <Art drawing={DRAWINGS[(art + (type === "film" ? 2 : 0)) % 5]} />
-      )}
-      <div key={art} className="poster-text words [view-transition-name:card-words]">
-        <p className="display wrap-anywhere text-balance" style={{ fontSize: `${fitTitle(text, type)}cqw` }}>
-          {text.split(/\s+/).map((word, index) => (
-            <span key={index}>
-              <span className="card-word" style={{ "--i": index } as CSSProperties}>
-                {word}
-              </span>{" "}
-            </span>
-          ))}
-        </p>
-        {rest.length > 0 && (
-          <p className="card-rest mt-[2cqw] text-[max(3cqw,15px)] leading-tight font-semibold">
-            {rest.join(" | ")}
+    <ViewTransition name={sample ?? "poster"} share="morph" default="none">
+      <div
+        data-poster={colours}
+        data-sample={sample}
+        onPointerEnter={(event) => strum(event.currentTarget, type)}
+        className="poster"
+      >
+        <Art drawing={drawing} className="h-0 w-full grow basis-0" />
+        <div key={art} className="poster-text words [view-transition-name:card-words]">
+          <p
+            className="display wrap-anywhere text-balance"
+            style={{ fontSize: `calc(${fitTitle(text, type)}cqw * var(--fit, 1))` }}
+          >
+            {text.split(/\s+/).map((word, index) => (
+              <span key={index}>
+                <span className="card-word" style={{ "--i": index } as CSSProperties}>
+                  {word}
+                </span>{" "}
+              </span>
+            ))}
           </p>
-        )}
+          {rest.length > 0 && (
+            <p className="card-rest mt-[2cqw] text-[max(3cqw,14px)] leading-tight font-semibold">
+              {rest.join(" | ")}
+            </p>
+          )}
+        </div>
       </div>
-    </div>
+    </ViewTransition>
   );
 }
 
@@ -143,12 +159,12 @@ const DRAWINGS: Drawing[] = [
   },
 ];
 
-function Art({ drawing }: { drawing: Drawing }) {
+export function Art({ drawing, className }: { drawing: Drawing; className: string }) {
   return (
     <svg
       viewBox="0 0 150 100"
       preserveAspectRatio="xMidYMin slice"
-      className="h-0 w-full grow basis-0 overflow-hidden fill-none stroke-(--poster-art)"
+      className={`overflow-hidden fill-none stroke-(--poster-art) ${className}`}
       aria-hidden="true"
     >
       {[0, 1, 2, 3, 4].map((i) => {

@@ -6,7 +6,6 @@
   --color-ink: #17264a;
   --color-muted: #56607a;
   --color-bad: #a4152f;
-  --font-sans: var(--font-gabarito), "Trebuchet MS", Arial, sans-serif;
   --default-transition-duration: 240ms;
   --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -15,17 +14,21 @@
   --soft: #37466b; /* quiet ink that still reads on either colour */
 }
 
-/* Each kind of release has its own colour, headline type and way of writing: songs by hand on
-   lined paper, films typed like a screenplay on a dark screen. The blue is from Sanzo Wada's colour dictionary. */
+/* Each kind of release has its own colour, headline type and way of writing: songs in
+   flowing pen-drawn letters, films in the brush lettering of old movie posters. The blue is from Sanzo Wada's colour dictionary. */
 @theme inline {
   --color-stock: var(--stock);
 }
 [data-type="song"] {
   --stock: #a7d4e4;
-  --display-font: var(--font-sansita), Georgia, serif;
+  --display-font: var(--font-swashed), Georgia, serif;
   --display-weight: 800;
   --display-leading: 1;
-  --write-font: var(--font-shantell), "Comic Sans MS", cursive;
+  --write-font: var(--font-italic), Georgia, serif;
+  --write-style: italic;
+  --text-font: var(--font-alegreya), "Trebuchet MS", sans-serif;
+  --text-weight: 500;
+  --text-height: 0.49; /* evens out how big the two reading fonts look */
   --write-cursor:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 256 256'%3E%3Cpath d='M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM192,108.68,147.31,64l24-24L216,84.68Z' fill='%2317264a' stroke='%23fff' stroke-width='18' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E")
       3 25,
@@ -33,10 +36,14 @@
 }
 [data-type="film"] {
   --stock: #ffd058;
-  --display-font: var(--font-league), "Arial Narrow", sans-serif;
+  --display-font: var(--font-rakkas), Georgia, serif;
   --display-weight: 400;
-  --display-leading: 0.92;
-  --write-font: var(--font-courier), "Courier New", monospace;
+  --display-leading: 0.95;
+  --write-font: var(--font-gothic), "Arial Narrow", sans-serif;
+  --write-style: normal;
+  --text-font: var(--font-gothic), "Helvetica Neue", Arial, sans-serif;
+  --text-weight: 400;
+  --text-height: none;
   --write-cursor:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 256 256'%3E%3Cpath d='M88 32h28l12 10 12-10h28v22h-29v148h29v22h-28l-12-10-12 10H88v-22h29V54H88z' fill='%2317264a' stroke='%23fff' stroke-width='18' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E")
       14 14,
@@ -44,6 +51,11 @@
 }
 
 @layer base {
+  [data-screen] {
+    font-family: var(--text-font);
+    font-weight: var(--text-weight);
+    font-size-adjust: var(--text-height);
+  }
   html {
     background: #a7d4e4;
     transition: background-color 500ms;
@@ -110,15 +122,22 @@
     inset: 0 0 auto;
     z-index: 2;
     display: flex;
-    height: 56px;
+    height: 50px;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     view-transition-name: masthead;
   }
   .wordmark,
+  .display,
+  .writing,
+  .idea,
+  .go {
+    font-size-adjust: none;
+  }
+  .wordmark,
   .display {
-    font-family: var(--font-sansita), Georgia, serif;
+    font-family: var(--font-swashed), Georgia, serif;
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1;
@@ -129,16 +148,17 @@
     line-height: var(--display-leading);
     letter-spacing: 0;
   }
+  /* Both kinds share one line height, so switching between them moves nothing below. */
   .headline {
-    font-size: clamp(2.6rem, min(7.4vw, 14.5vh), 9rem);
-    line-height: 0.94;
+    --line: clamp(2.05rem, min(7vw, 12.6vh), 8.6rem);
+    font-size: calc(var(--line) * 1.06);
+    line-height: var(--line);
   }
   [data-type="film"] .headline {
-    font-size: clamp(3.4rem, min(9.6vw, 14.2vh), 12rem);
-    line-height: 0.86;
+    font-size: calc(var(--line) * 1.14);
   }
   [data-screen="loading"] .headline {
-    font-size: clamp(4rem, min(11.4vw, 24vh), 15rem);
+    --line: clamp(3rem, min(10.4vw, 22vh), 14rem);
   }
   .idea {
     display: -webkit-box;
@@ -148,7 +168,9 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     font-family: var(--write-font);
-    font-size: clamp(1.1rem, 1.7vw, 1.75rem);
+    font-size: clamp(1.05rem, 1.7vw, 1.75rem);
+    font-stretch: 84%;
+    font-style: var(--write-style);
     line-height: 1.4;
   }
 
@@ -176,16 +198,24 @@
     color: var(--color-white);
   }
 
-  /* The main button runs the full width of its half, along the bottom edge. */
+  /* The main button runs the full width of its half, along the bottom edge. It looks the same for
+     songs and films, and only its colour answers the mouse. */
   .go {
-    margin: auto calc(var(--edge) * -1) 0;
+    display: flex;
     min-height: clamp(60px, 11vh, 108px);
+    align-items: center;
+    justify-content: center;
+    margin: auto calc(var(--edge) * -1) 0;
     background: var(--color-ink);
     color: var(--color-white);
-    font-family: var(--display-font);
-    font-size: clamp(1.75rem, 5.2vh, 3rem);
-    font-weight: var(--display-weight);
-    --wipe: var(--color-white);
+    font-family: var(--font-swashed), Georgia, serif;
+    font-size: clamp(1.6rem, 4.8vh, 2.8rem);
+    font-weight: 800;
+    line-height: 1;
+    transition: background-color 240ms;
+  }
+  .go:active {
+    background: #0c1630;
   }
   .go:focus-visible {
     outline-color: var(--color-white);
@@ -194,11 +224,13 @@
 
   .kind {
     display: flex;
+    min-width: 8.6rem;
     min-height: 44px;
     align-items: center;
+    justify-content: center;
     gap: 10px;
-    padding: 0 16px;
     font-weight: 600;
+    transition: background-color 240ms;
   }
   .kind[data-on="true"] {
     background: var(--color-ink);
@@ -209,20 +241,18 @@
     outline-offset: 2px;
   }
 
-  /* Colour wipes in from the left on the way in and leaves to the right on the way out. */
-  .wipe::before {
+  /* A tint that fades in and out over the whole shape. */
+  .tint::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: var(--wipe, color-mix(in srgb, var(--color-ink) 12%, transparent));
-    scale: 0 1;
-    transform-origin: right;
-    transition: scale 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    background: var(--tint, color-mix(in srgb, var(--color-ink) 12%, transparent));
+    opacity: 0;
+    transition: opacity 240ms;
   }
-  .wipe[data-on="true"]::before {
-    scale: 1;
-    transform-origin: left;
+  .tint[data-on="true"]::before {
+    opacity: 1;
   }
 
   .field {
@@ -242,7 +272,7 @@
 
   /* Writing sits straight on the five lines. The backdrop reads this box to know where they go. */
   .writing {
-    --rule: clamp(36px, 6.2vh, 60px);
+    --rule: clamp(34px, 4.6vh, 60px);
     display: block;
     width: 100%;
     height: calc(var(--rule) * 5);
@@ -253,12 +283,26 @@
     scrollbar-color: var(--color-ink) transparent;
     scrollbar-width: thin;
     font-family: var(--write-font);
-    font-size: calc(var(--rule) * 0.6);
-    font-weight: 500;
+    font-size: calc(var(--rule) * 0.62);
+    font-style: var(--write-style);
+    font-stretch: 84%;
+    font-weight: var(--text-weight);
     line-height: var(--rule);
+    transition:
+      background-color 300ms,
+      box-shadow 300ms;
   }
+  /* For a film the box is a cinema screen, and the beam lands on it. */
   [data-type="film"] .writing {
-    font-size: calc(var(--rule) * 0.52);
+    padding: calc(var(--rule) * 0.36) calc(var(--rule) * 0.5);
+    background: var(--color-white);
+    box-shadow: inset 0 0 0 3px var(--color-ink);
+    font-size: calc(var(--rule) * 0.54);
+    font-weight: 500;
+    line-height: calc(var(--rule) * 0.84);
+  }
+  [data-type="film"] .writing:focus {
+    box-shadow: inset 0 0 0 5px var(--color-ink);
   }
   .writing::placeholder {
     color: var(--soft);
@@ -266,12 +310,12 @@
 
   .title-row {
     padding-block: clamp(4px, 0.9vh, 12px);
-    font-size: clamp(1.32rem, min(2.35vw, 4.1vh), 2.9rem);
+    font-size: clamp(1.13rem, min(2.35vw, 4.1vh), 2.9rem);
     line-height: 1.12;
   }
   [data-type="film"] .title-row {
-    font-size: clamp(1.7rem, min(3.1vw, 5.5vh), 3.8rem);
-    line-height: 1.02;
+    font-size: clamp(1.28rem, min(2.65vw, 4.6vh), 3.3rem);
+    line-height: 1.08;
   }
 
   .poster {
@@ -280,7 +324,7 @@
     isolation: isolate;
     display: flex;
     min-width: 0;
-    height: min(100vw, 52svh);
+    height: min(76vw, 40svh);
     flex-direction: column;
     justify-content: flex-end;
     overflow: hidden;
@@ -319,11 +363,6 @@
     position: relative;
     padding: 5cqw var(--edge) 6cqw;
   }
-  [data-poster="picture"] .poster-text {
-    padding-top: 30cqw;
-    background: linear-gradient(to top, rgb(10 16 36 / 0.78), transparent);
-  }
-
   /* A hidden copy of the text sizes the grid cell, so the textarea never scrolls. */
   .grow {
     display: grid;
@@ -388,29 +427,16 @@
     animation: clap 900ms ease-in infinite;
   }
 
-  details::details-content {
-    height: 0;
-    overflow: clip;
-    overflow-clip-margin: 6px;
-    opacity: 0;
-    transition:
-      height 320ms,
-      opacity 240ms,
-      content-visibility 320ms allow-discrete;
-  }
-  details[open]::details-content {
-    height: auto;
-    opacity: 1;
+  details[open] > div {
+    animation: swap 260ms var(--glide);
   }
 
   @media (hover: hover) {
-    .wipe:hover::before {
-      scale: 1;
-      transform-origin: left;
+    .tint:hover::before {
+      opacity: 1;
     }
-    .btn-solid:hover,
     .go:hover {
-      color: var(--color-ink);
+      background: #2b3f70;
     }
     .kind:not([data-on="true"]):hover {
       background: color-mix(in srgb, var(--color-ink) 12%, transparent);
@@ -443,12 +469,6 @@
     :is(label, button):hover .slate-arm {
       animation: clap 420ms ease-in;
     }
-    .strip:has(button:hover) {
-      flex-grow: 1.7;
-    }
-    .strip:has(button:hover) img {
-      scale: 1.05;
-    }
   }
 
   /* A chosen title is white on ink. */
@@ -463,26 +483,16 @@
     outline-offset: -3px;
   }
   .pick .btn {
-    --wipe: color-mix(in srgb, currentColor 18%, transparent);
+    --tint: color-mix(in srgb, currentColor 18%, transparent);
   }
 
   .strip {
-    flex: 1 1 128px;
-    transition: flex-grow 420ms var(--glide);
-  }
-  /* Taller, so the picture has room for both the astronaut and the Earth. */
-  .strip:first-child {
-    flex: 1.5 1 224px;
-  }
-  .strip img {
-    transition: scale 600ms var(--glide);
-  }
-  /* Keeps white type readable over any picture. */
-  .strip-text {
-    background: linear-gradient(to top, rgb(10 16 36 / 0.78), rgb(10 16 36 / 0.1) 90%);
+    flex: 1 1 112px;
+    background: var(--poster);
+    color: var(--poster-ink, var(--color-white));
   }
   .strip-text:focus-visible {
-    outline-color: var(--color-white);
+    outline-color: currentColor;
     outline-offset: -6px;
   }
 
@@ -523,12 +533,40 @@
       color: var(--color-ink);
     }
   }
+  @media (40rem <= width < 64rem) {
+    .poster {
+      --fit: 0.6; /* the poster is wide and short here */
+    }
+    .title-row,
+    [data-type="film"] .title-row {
+      font-size: 2rem;
+    }
+  }
   @media (width < 40rem) {
     .btn {
-      padding: 0 12px;
+      gap: 6px;
+      padding: 0 10px;
+      font-size: 15px;
+    }
+    .go {
+      min-height: 54px;
+      font-size: 1.4rem;
+    }
+    .kind {
+      min-width: 7.2rem;
+      min-height: 40px;
+      gap: 7px;
+      font-size: 15px;
     }
     .writing {
-      --rule: 38px;
+      --rule: 31px;
+    }
+    .poster {
+      --fit: 0.82;
+    }
+    .grow > textarea,
+    .grow::after {
+      padding-block: 7px;
     }
   }
 
@@ -559,9 +597,22 @@
       stroke-width 700ms var(--glide);
     transition-delay: calc(var(--i) * 30ms);
   }
-  /* A sample's picture eases closer, like a slow camera move, then stays put. */
-  .drift {
-    animation: drift 9s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+  /* A sample's poster arrives already drawn, straight from the start screen. */
+  .strip .art-line,
+  [data-sample] .art-line {
+    animation: none;
+  }
+  .strip-art {
+    transition: background-color 600ms var(--glide);
+  }
+  .strip-art svg {
+    mask: linear-gradient(to right, transparent, #000 40%); /* no hard edge beside the words */
+  }
+  .strip-art .art-line {
+    transition:
+      d 700ms var(--glide),
+      stroke 600ms var(--glide),
+      stroke-width 700ms var(--glide);
   }
 
   .swap {
@@ -621,11 +672,6 @@
     stroke-dashoffset: 1.5;
   }
 }
-@keyframes drift {
-  to {
-    scale: 1.07;
-  }
-}
 @keyframes land {
   from {
     opacity: 0;
@@ -682,7 +728,7 @@
 }
 
 /* Changing screen: the old words leave, then the new ones appear, so two screens are never readable
-   at once. The five lines and a sample's picture are what travel. */
+   at once. The five lines and a sample's poster are what travel. */
 ::view-transition {
   pointer-events: none; /* taps during the animation reach the page */
 }
@@ -712,7 +758,7 @@
 ::view-transition-new(masthead) {
   animation: none;
 }
-/* Words set on a picture stay above it while it travels, and appear once it is nearly there. */
+/* Words set on a poster stay above it while it travels, and appear once it is nearly there. */
 .words {
   view-transition-class: words;
 }

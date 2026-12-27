@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   startTransition,
   useEffect,
@@ -18,8 +17,10 @@ import { playString, setSound } from "@/lib/sound";
 import { Icon, TypeIcon } from "./icons";
 import { KitPanel } from "./kit-panel";
 import { Stage } from "./stage";
+import { Art, posterLook, strum } from "./title-card";
 
 const TONES = ["Cinematic", "Heartfelt", "Intriguing", "Playful", "Raw", "Understated"];
+const CONTROLS = "button, label, summary, textarea, input, select";
 const CLIENT_TIMEOUT_MS = 45_000;
 
 async function requestKit(request: KitRequest, signal: AbortSignal) {
@@ -48,6 +49,8 @@ export function Workspace() {
   const [landing, setLanding] = useState<{ on: "heading" | "topic" } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [loud, setLoud] = useState(false);
+  const [demo, setDemo] = useState<string | null>(null); // a sample's idea while it types itself in
+  const demoTimer = useRef<ReturnType<typeof setInterval>>(undefined);
   const request = useRef<AbortController | null>(null);
   const topicRef = useRef<HTMLTextAreaElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -58,7 +61,10 @@ export function Workspace() {
     if (saved) dispatch({ do: "load", saved });
 
     setReady(true);
-    return () => request.current?.abort();
+    return () => {
+      request.current?.abort();
+      clearInterval(demoTimer.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -72,21 +78,70 @@ export function Workspace() {
     (landing.on === "topic" ? topicRef : headingRef).current?.focus({ preventScroll: true });
   }, [landing]);
 
+  // Typing done by a sample plucks the strings, as typing by hand does.
+  useEffect(() => {
+    if (demo) topicRef.current?.dispatchEvent(new Event("input", { bubbles: true }));
+  }, [demo]);
+
+  // While a screen is animating in, clicks fall through it to the backdrop. Finish the animation and pass the click on.
+  useEffect(() => {
+    const early = ({ target, clientX, clientY }: MouseEvent) => {
+      const { activeViewTransition } = document as {
+        activeViewTransition?: globalThis.ViewTransition | null;
+      };
+      if (!activeViewTransition || (target as Element).closest(CONTROLS)) return;
+      activeViewTransition.skipTransition();
+      void activeViewTransition.finished.finally(() => {
+        const wanted = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>(CONTROLS);
+        wanted?.focus();
+        wanted?.click();
+      });
+    };
+    document.addEventListener("click", early);
+    return () => document.removeEventListener("click", early);
+  }, []);
+
+  function stopDemo() {
+    clearInterval(demoTimer.current);
+    setDemo(null);
+  }
+
   /** Changes screen with an animation, then puts focus and scroll where they belong. */
   function go(change: () => void, on: "heading" | "topic" = "heading") {
     startTransition(() => {
+      stopDemo();
       change();
       setLanding({ on });
     });
   }
 
   const film = brief.type === "film";
+  const samples = SAMPLES.map((sample, index) => ({ ...sample, index })).filter(
+    ({ type }) => type === brief.type,
+  );
   const extras = [brief.mood, brief.audience, brief.tone].filter((value) => value?.trim()).length;
   const opened = sample === null ? undefined : SAMPLES[sample];
   const screen = pending ? "loading" : kit ? "kit" : "start";
 
+  // The browser's own back and forward buttons work too: leaving the start screen adds one step.
+  useEffect(() => {
+    if (!ready) return;
+    const away = Boolean(history.state?.cue);
+    if (screen !== "start" && !away) history.pushState({ cue: true }, "");
+    if (screen === "start" && away) history.back();
+  }, [ready, screen]);
+  useEffect(() => {
+    const travel = (event: PopStateEvent) => {
+      if (event.state?.cue && screen === "start" && previous) restore();
+      if (!event.state?.cue && screen !== "start") home();
+    };
+    window.addEventListener("popstate", travel);
+    return () => window.removeEventListener("popstate", travel);
+  });
+
   async function generate({ regenerate = false } = {}) {
     if (request.current) return;
+    stopDemo();
 
     const valid = briefSchema.safeParse(brief);
     if (!valid.success) {
@@ -128,8 +183,21 @@ export function Workspace() {
     setAnnouncement("Cancelled.");
   }
 
-  function startOver() {
-    go(() => dispatch({ do: "reset" }), sample === null ? "topic" : "heading");
+  /** Back to the start screen from anywhere, with the person's own idea still written there. */
+  function home() {
+    request.current?.abort();
+    request.current = null;
+    if (screen === "start") window.scrollTo({ top: 0, behavior: "smooth" });
+    else {
+      go(() => dispatch({ do: "home" }));
+      setAnnouncement("Start screen.");
+    }
+  }
+
+  function clear() {
+    stopDemo();
+    dispatch({ do: "reset" });
+    topicRef.current?.focus();
     setAnnouncement("Cleared.");
   }
 
@@ -138,10 +206,26 @@ export function Workspace() {
     setAnnouncement("Edit your idea.");
   }
 
+  /** Writes the sample's idea on the page first, so it plays out just like typing your own. */
   function openSample(index: number) {
     const { type, topic, kit } = SAMPLES[index];
-    go(() => dispatch({ do: "sample", brief: { type, topic }, kit, sample: index }));
-    setAnnouncement("Sample kit opened.");
+    const open = () => {
+      go(() => dispatch({ do: "sample", brief: { type, topic }, kit, sample: index }));
+      setAnnouncement("Sample kit opened.");
+    };
+    stopDemo();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return open();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    const words = topic.split(" ");
+    let count = 0;
+    demoTimer.current = setInterval(() => {
+      count++;
+      if (count <= words.length) setDemo(words.slice(0, count).join(" "));
+      else if (count > words.length + 6) {
+        clearInterval(demoTimer.current);
+        open();
+      }
+    }, 75);
   }
 
   function restore() {
@@ -165,7 +249,14 @@ export function Workspace() {
       <Stage screen={screen} type={brief.type} />
 
       <header className="masthead">
-        <p className="wordmark text-[1.9rem] sm:text-[2.6rem]">Cue</p>
+        <button
+          type="button"
+          onClick={home}
+          aria-label="Cue, back to the start"
+          className="wordmark flex min-h-11 items-center text-[1.6rem] sm:text-[2.6rem]"
+        >
+          Cue
+        </button>
         <div className="-mr-3 flex">
           <button
             type="button"
@@ -173,30 +264,32 @@ export function Workspace() {
             aria-pressed={loud}
             aria-label="Sound"
             title={loud ? "Turn sound off" : "Turn sound on and play the strings"}
-            className="btn wipe"
+            className="btn tint"
           >
             <Icon key={String(loud)} name={loud ? "sound" : "mute"} className="pop size-5" />
             <span className="max-sm:sr-only">Sound {loud ? "on" : "off"}</span>
           </button>
-          {previous && !pending && (
-            <button type="button" onClick={restore} className="btn wipe swap">
-              <Icon name="undo" />
-              <span>
-                <span className="max-sm:sr-only">Restore </span>
-                <span className="inline-block first-letter:uppercase sm:contents">last kit</span>
-              </span>
+          {screen === "start" && (brief.topic || extras > 0) && (
+            <button type="button" onClick={clear} className="btn tint swap">
+              Clear
             </button>
           )}
-          {pending ? (
-            <button type="button" onClick={cancel} className="btn wipe swap">
+          {screen === "start" && previous && (
+            <button type="button" onClick={restore} className="btn tint swap">
+              Last kit
+              <Icon name="back" className="size-4 -scale-x-100" />
+            </button>
+          )}
+          {screen === "loading" && (
+            <button type="button" onClick={cancel} className="btn tint swap">
               Cancel
             </button>
-          ) : (
-            (kit || brief.topic || extras > 0) && (
-              <button type="button" onClick={startOver} className="btn wipe swap">
-                {opened ? "All samples" : "Start over"}
-              </button>
-            )
+          )}
+          {screen === "kit" && (
+            <button type="button" onClick={home} className="btn tint swap">
+              <Icon name="back" className="size-4" />
+              Back
+            </button>
           )}
         </div>
       </header>
@@ -208,12 +301,12 @@ export function Workspace() {
       <ViewTransition key={screen} enter="screen-in" exit="screen-out" default="none">
         <main aria-busy={pending} className="flex flex-1 flex-col">
           {screen === "loading" && (
-            <div className="gutter flex w-full flex-1 flex-col pt-14 pb-10 sm:pt-20">
+            <div className="gutter flex w-full flex-1 flex-col pt-12.5 pb-10 sm:pt-20">
               <h1 ref={headingRef} tabIndex={-1} className="display headline outline-none">
                 Writing <br className="lg:hidden" />
                 your kit
               </h1>
-              <p className="mt-4 text-lg leading-snug font-medium sm:mt-8 sm:text-2xl">
+              <p className="mt-3 leading-snug sm:mt-8 sm:text-2xl">
                 Five titles, a description and hashtags. Up to 30 seconds.
               </p>
               <p className="idea">{brief.topic}</p>
@@ -225,27 +318,32 @@ export function Workspace() {
               type={brief.type}
               kit={kit}
               selected={selected}
-              picture={opened && { image: opened.image, name: `sample-${sample}` }}
+              sample={
+                opened && {
+                  art: samples.findIndex(({ index }) => index === sample),
+                  name: `sample-${sample}`,
+                }
+              }
               onSelect={(index) => dispatch({ do: "select", index })}
               onEdit={(edited) => dispatch({ do: "edit", kit: edited })}
             >
-              <h1
-                ref={headingRef}
-                tabIndex={-1}
-                className="truncate text-lg font-bold outline-none sm:text-xl"
-              >
-                {opened ? `Sample: ${opened.name}` : `Your kit: ${brief.topic}`}
+              <h1 ref={headingRef} tabIndex={-1} className="truncate font-bold outline-none sm:text-xl">
+                {opened ? "Sample" : "Your kit"}: {brief.topic}
               </h1>
-              {opened && <p className="leading-snug max-sm:text-sm">Written in advance, not by live AI.</p>}
+              <p className="leading-snug max-sm:text-sm">
+                {opened
+                  ? "Written in advance, not by live AI."
+                  : "Written by AI. Check it before you publish."}
+              </p>
               <div className="-mx-3 flex">
-                <button type="button" onClick={editIdea} className="btn wipe">
+                <button type="button" onClick={editIdea} className="btn tint">
                   <Icon name="edit" />
                   Edit idea
                 </button>
                 <button
                   type="button"
                   onClick={() => void generate({ regenerate: true })}
-                  className="btn wipe"
+                  className="btn tint"
                 >
                   <Icon name="refresh" />
                   Regenerate
@@ -257,7 +355,7 @@ export function Workspace() {
 
           {screen === "start" && (
             <div className="split">
-              <form onSubmit={submit} noValidate data-panel className="panel pt-14 sm:pt-20">
+              <form onSubmit={submit} noValidate data-panel className="panel pt-12.5 sm:pt-20">
                 <h1 ref={headingRef} tabIndex={-1} className="display headline outline-none">
                   Got a{" "}
                   <span key={brief.type} className="word">
@@ -266,8 +364,8 @@ export function Workspace() {
                   ?<br />
                   Let’s name it.
                 </h1>
-                <p className="mt-3 leading-snug font-medium sm:mt-5 sm:text-xl">
-                  Say what it’s about. Get five YouTube titles, a description and hashtags.
+                <p className="mt-2 leading-snug max-sm:text-[15px] sm:mt-5 sm:text-xl">
+                  Describe it, and Cue writes your YouTube titles, description and hashtags.
                 </p>
 
                 <fieldset className="mt-3 flex gap-1 sm:mt-5">
@@ -279,23 +377,28 @@ export function Workspace() {
                         name="type"
                         value={type}
                         checked={brief.type === type}
-                        onChange={() => dispatch({ do: "brief", change: { type } })}
+                        onChange={() => {
+                          stopDemo();
+                          dispatch({ do: "brief", change: { type } });
+                        }}
                         className="sr-only"
                       />
-                      <TypeIcon type={type} className="size-5 sm:size-6" />
+                      <TypeIcon type={type} className="size-4.5 sm:size-6" />
                       {type === "song" ? "Song" : "Short film"}
                     </label>
                   ))}
                 </fieldset>
 
-                <label htmlFor="topic" className="sr-only">
-                  The idea or working title
+                <label htmlFor="topic" className="mt-2.5 block w-fit font-semibold sm:mt-4 sm:text-lg">
+                  What’s your {brief.type} about?
                 </label>
                 <textarea
                   ref={topicRef}
                   id="topic"
                   rows={5}
-                  value={brief.topic}
+                  value={demo ?? brief.topic}
+                  readOnly={demo !== null}
+                  onFocus={stopDemo}
                   placeholder={
                     film
                       ? "An astronaut, alone for a year, hears a voice on the radio."
@@ -318,58 +421,66 @@ export function Workspace() {
                 </p>
                 {error?.field === "topic" && <Problem id="topic-error">{error.message}</Problem>}
 
-                <details className="group mt-2">
-                  <summary className="flex min-h-11 w-fit items-center gap-2 font-semibold marker:content-none sm:min-h-13">
-                    <Icon name="down" className="size-4 group-open:rotate-180" />
-                    Mood, tone, audience {extras ? `(${extras} set)` : "(optional)"}
-                  </summary>
-                  <div className="grid gap-x-6 gap-y-3 pt-1 pb-5 sm:grid-cols-3">
-                    <Detail
-                      id="mood"
-                      label="Mood"
-                      placeholder="Wistful, tense"
-                      value={brief.mood}
-                      onChange={(mood) => dispatch({ do: "brief", change: { mood } })}
-                    />
-                    <div>
-                      <label htmlFor="tone" className="block text-sm font-semibold">
-                        Tone of the copy
-                      </label>
-                      <div className="relative">
-                        <select
-                          id="tone"
-                          value={brief.tone}
-                          onChange={(event) =>
-                            dispatch({ do: "brief", change: { tone: event.target.value } })
-                          }
-                          className="field"
-                        >
-                          <option value="">No preference</option>
-                          {TONES.map((tone) => (
-                            <option key={tone}>{tone}</option>
-                          ))}
-                        </select>
-                        <Icon
-                          name="down"
-                          className="pointer-events-none absolute top-1/2 right-0 size-4 -translate-y-1/2"
-                        />
+                <div className="relative mt-1.5">
+                  <details
+                    className="group scroll-mb-28"
+                    onToggle={({ currentTarget }) => {
+                      if (currentTarget.open)
+                        currentTarget.scrollIntoView({ block: "nearest", behavior: "smooth" });
+                    }}
+                  >
+                    <summary className="flex min-h-11 w-fit items-center gap-2 font-semibold marker:content-none sm:min-h-13">
+                      <Icon name="down" className="size-4 group-open:rotate-180" />
+                      Mood, tone, audience {extras ? `(${extras} set)` : "(optional)"}
+                    </summary>
+                    <div className="grid gap-x-6 gap-y-3 pt-1 pb-5 sm:grid-cols-3">
+                      <Detail
+                        id="mood"
+                        label="Mood"
+                        placeholder="Wistful, tense"
+                        value={brief.mood}
+                        onChange={(mood) => dispatch({ do: "brief", change: { mood } })}
+                      />
+                      <div>
+                        <label htmlFor="tone" className="block text-sm font-semibold">
+                          Tone of the copy
+                        </label>
+                        <div className="relative">
+                          <select
+                            id="tone"
+                            value={brief.tone}
+                            onChange={(event) =>
+                              dispatch({ do: "brief", change: { tone: event.target.value } })
+                            }
+                            className="field"
+                          >
+                            <option value="">No preference</option>
+                            {TONES.map((tone) => (
+                              <option key={tone}>{tone}</option>
+                            ))}
+                          </select>
+                          <Icon
+                            name="down"
+                            className="pointer-events-none absolute top-1/2 right-0 size-4 -translate-y-1/2"
+                          />
+                        </div>
                       </div>
+                      <Detail
+                        id="audience"
+                        label="Audience"
+                        placeholder="Science fiction fans"
+                        value={brief.audience}
+                        onChange={(audience) => dispatch({ do: "brief", change: { audience } })}
+                      />
                     </div>
-                    <Detail
-                      id="audience"
-                      label="Audience"
-                      placeholder="Science fiction fans"
-                      value={brief.audience}
-                      onChange={(audience) => dispatch({ do: "brief", change: { audience } })}
-                    />
-                  </div>
-                </details>
+                  </details>
+                  <p className="mb-3 text-[13px] leading-snug sm:text-sm lg:absolute lg:top-0 lg:right-0 lg:mb-0 lg:flex lg:h-13 lg:items-center">
+                    Your idea goes to an AI model through OpenRouter.
+                  </p>
+                </div>
 
                 {error && !error.field && <Problem>{error.message}</Problem>}
-                <p className="mt-1 mb-4 text-sm leading-snug">
-                  Your idea goes to an AI model through OpenRouter. Check the copy before you publish.
-                </p>
-                <button type="submit" className="go btn wipe">
+                <button type="submit" className="go">
                   Generate ideas
                 </button>
               </form>
@@ -377,38 +488,44 @@ export function Workspace() {
               <section aria-labelledby="samples-heading" className="flex min-w-0 flex-col bg-white">
                 <h2
                   id="samples-heading"
-                  className="flex min-h-14 items-center px-4 text-lg font-bold sm:min-h-20 sm:px-8 sm:text-xl"
+                  className="flex min-h-11.5 items-center px-4 font-bold sm:min-h-20 sm:px-8 sm:text-xl"
                 >
-                  Or open a sample, no API key needed
+                  Or see a finished {brief.type} example
                 </h2>
                 <ul className="flex flex-1 flex-col">
-                  {SAMPLES.map(({ type, name, image }, index) => (
-                    <li key={name} data-type={type} className="strip relative isolate flex overflow-hidden">
-                      <ViewTransition name={`sample-${index}`} share="morph" default="none">
-                        <div className="absolute inset-0 -z-1 bg-ink">
-                          <Image
-                            src={image}
-                            alt=""
-                            fill
-                            sizes="(width < 64rem) 100vw, 56vw"
-                            className="object-cover object-[50%_31%] lg:object-[50%_34%]"
-                          />
-                        </div>
-                      </ViewTransition>
-                      <button
-                        type="button"
-                        onClick={() => openSample(index)}
-                        style={{ viewTransitionName: `strip-${index}` }}
-                        className="strip-text words flex w-full items-end justify-between gap-3 px-4 py-3 text-left text-white sm:px-8 sm:py-5"
+                  {samples.map(({ name, topic, index }, i) => {
+                    const { colours, drawing } = posterLook(brief.type, i);
+                    return (
+                      // Keyed by place, so the lines redraw themselves when the kind changes.
+                      <li
+                        key={i}
+                        data-poster={colours}
+                        className="strip relative isolate flex overflow-hidden"
                       >
-                        <span className="display text-[2rem] sm:text-5xl">{name}</span>
-                        <span className="flex items-center gap-2 pb-0.5 text-sm font-semibold sm:text-base">
-                          <TypeIcon type={type} className="size-5" />
-                          {type === "song" ? "Song" : "Film"}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
+                        <ViewTransition name={`sample-${index}`} share="morph" default="none">
+                          <div className="strip-art absolute inset-0 -z-1 bg-(--poster)">
+                            <Art drawing={drawing} className="absolute inset-y-0 right-0 h-full w-1/2" />
+                          </div>
+                        </ViewTransition>
+                        <button
+                          type="button"
+                          onClick={() => openSample(index)}
+                          onPointerEnter={(event) => strum(event.currentTarget.parentElement!, brief.type)}
+                          style={{ viewTransitionName: `strip-${index}` }}
+                          className="strip-text words flex w-full items-center px-4 py-3 text-left sm:px-8"
+                        >
+                          <span key={name} className="swap w-1/2 pr-3">
+                            <span className="display block text-2xl text-balance sm:text-[2.6rem]">
+                              {name}
+                            </span>
+                            <span className="mt-2 block leading-snug text-balance max-sm:hidden">
+                              {topic}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
             </div>

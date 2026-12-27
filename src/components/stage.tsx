@@ -43,12 +43,13 @@ function restingLines(canvas: HTMLCanvasElement, screen: Screen, film: boolean):
   const { offsetTop: top, offsetHeight: height } = writing;
   const edge = document.querySelector<HTMLElement>("[data-panel]")?.offsetWidth ?? w;
   if (film) {
-    const spread = height * 1.5;
+    // From a projector at the right, down onto the top edge of the screen.
+    const left = writing.offsetLeft;
     return LINES.map((i) => ({
-      x1: -20,
-      y1: top - height * 0.3 + (spread * i) / 4,
+      x1: left + ((edge - left) * i * 0.86) / 4,
+      y1: top + 2,
       x2: edge,
-      y2: w < 640 ? 84 : h * 0.16,
+      y2: w < 640 ? 70 : h * 0.14,
       width: 2,
     }));
   }

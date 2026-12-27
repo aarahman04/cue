@@ -16,7 +16,8 @@ Return only a JSON object with "titles", "description" and "hashtags". No markdo
 
 titles: exactly ${LIMITS.titles}.
 - Each must take a genuinely different angle, for example the image, the emotion, the question, the character, or a plain searchable title. Do not paraphrase one idea five times.
-- Aim for ${LIMITS.titleTarget} characters or fewer. Never exceed ${LIMITS.title}.
+- Write them the way real songs and films are named: short, concrete and a little unexpected. At least three must be 30 characters or fewer.
+- Keep the longest near ${LIMITS.titleTarget} characters. Never exceed ${LIMITS.title}.
 - If the brief names the work, keep that name exactly. Make clear in some titles whether it is a song or a short film.
 - Do not repeat or lightly reword anything listed in "avoid".
 

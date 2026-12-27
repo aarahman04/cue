@@ -52,9 +52,13 @@ export function CopyButton({ text, what, label, className = "" }: Props) {
         onClick={copy}
         aria-label={label ? undefined : `Copy ${what}`}
         title={label ? undefined : `Copy ${what}`}
-        className={`btn wipe ${label ? "" : "w-11 px-0"} ${className}`}
+        className={`btn tint ${label ? "" : "w-11 px-0"} ${className}`}
       >
-        <Icon name={result === "copied" ? "check" : result === "failed" ? "warning" : "copy"} key={result} className={result ? "pop size-5" : "size-5"} />
+        <Icon
+          name={result === "copied" ? "check" : result === "failed" ? "warning" : "copy"}
+          key={result}
+          className={result ? "pop size-5" : "size-5"}
+        />
         {label && (
           <span className="flip" data-flipped={outcome !== null}>
             <span aria-hidden={outcome !== null}>{label}</span>

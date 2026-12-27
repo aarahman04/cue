@@ -52,3 +52,24 @@ it("stays on the same kind of release after starting over", () => {
   const film = reduce(first, { do: "brief", change: { type: "film" } });
   expect(reduce(film, { do: "reset" }).brief).toMatchObject({ type: "film", topic: "" });
 });
+
+it("goes home with the person's own words, not the sample's, and can go forward again", () => {
+  expect(reduce(first, { do: "home" }).brief).toBe(first.brief);
+  const sample = reduce(started, {
+    do: "sample",
+    brief: { type: "song", topic: "Sample idea" },
+    kit: kit("sample"),
+    sample: 0,
+  });
+  const home = reduce(sample, { do: "home" });
+  expect(home).toMatchObject({ kit: null, sample: null, brief: { topic: "Night drive" } });
+  const again = reduce(home, { do: "restore" });
+  expect(again).toMatchObject({ kit: kit("sample"), sample: 0 });
+  expect(reduce(again, { do: "home" }).brief.topic).toBe("Night drive");
+});
+
+it("still offers the last kit after the form is cleared", () => {
+  const cleared = reduce(reduce(first, { do: "home" }), { do: "reset" });
+  expect(cleared.brief.topic).toBe("");
+  expect(reduce(cleared, { do: "restore" }).kit).toBe(first.kit);
+});
