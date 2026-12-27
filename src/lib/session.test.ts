@@ -40,3 +40,15 @@ it("labels a sample until the AI replaces it, and again when restored", () => {
   expect(live.sample).toBeNull();
   expect(reduce(live, { do: "restore" })).toMatchObject({ kit: kit("sample"), sample: 1 });
 });
+
+it("goes back to the idea without losing the kit, and cancels without losing either", () => {
+  const revising = reduce(first, { do: "revise" });
+  expect(revising).toMatchObject({ kit: null, brief: { topic: "Night drive" } });
+  expect(reduce(revising, { do: "restore" }).kit).toBe(first.kit);
+  expect(reduce(reduce(first, { do: "request" }), { do: "cancel" })).toEqual(first);
+});
+
+it("stays on the same kind of release after starting over", () => {
+  const film = reduce(first, { do: "brief", change: { type: "film" } });
+  expect(reduce(film, { do: "reset" }).brief).toMatchObject({ type: "film", topic: "" });
+});

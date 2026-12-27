@@ -9,10 +9,10 @@ It is for the last ten minutes before an upload, when the work is finished and t
 - Takes a song or short film idea. Mood, audience and tone are optional.
 - Returns 5 titles, 1 description and 8 to 12 hashtags from a real AI model.
 - Lets you edit every title and the description, with live character counts.
-- Previews the chosen title, description and hashtags as a YouTube search result.
+- Sets the chosen title large on a preview thumbnail, with the title, description and hashtags as they would sit under a video.
 - Copies any title, the description, the hashtags, or the full kit as one block.
 - Opens three sample kits without an API key. They were written in advance and are labelled as samples.
-- Regenerates with new angles, and can restore the kit it replaced, edits included.
+- Goes back to the idea to edit it, regenerates with new angles, and can restore the kit it replaced, edits included.
 - Remembers your last brief and kit in your own browser. **Start over** clears them.
 
 ## Run it locally
@@ -53,7 +53,7 @@ src/lib/kit.ts                  Request and kit schemas (Zod), clean-up, copy fo
 src/lib/errors.ts               Every error code, status and user-facing message
 src/lib/samples.ts              The three sample kits, written in advance
 src/lib/session.ts              Workspace state and browser storage
-src/components/                 Brief form, kit panel, copy button
+src/components/                 Screens, kit panel, title card, animated backdrop, copy button
 ```
 
 Built with Next.js (App Router), React, TypeScript, Tailwind CSS and Zod.
@@ -80,7 +80,7 @@ The model is asked for structured JSON, but its answer is not trusted. The serve
 
 Designed and built with substantial help from an AI coding assistant, Claude Code. It also wrote the three sample kits. Generated kits come from the configured AI model.
 
-The typefaces are [Sansita Swashed](https://fonts.google.com/specimen/Sansita+Swashed) for headings, [Gabarito](https://github.com/naipefoundry/gabarito) for everything else and, for writing about songs, [Shantell Sans](https://github.com/arrowtype/shantell-sans), all under the SIL Open Font License 1.1. Next.js downloads them at build time and serves them with the app.
+The typefaces are [Sansita Swashed](https://fonts.google.com/specimen/Sansita+Swashed) for song titles, [League Gothic](https://fonts.google.com/specimen/League+Gothic) for film titles, [Shantell Sans](https://github.com/arrowtype/shantell-sans) for writing about songs, [Courier Prime](https://fonts.google.com/specimen/Courier+Prime) for writing about films and [Gabarito](https://github.com/naipefoundry/gabarito) for everything else, all under the SIL Open Font License 1.1. Next.js downloads them at build time and serves them with the app.
 
 Most icons and the mouse pointers are from [Phosphor Icons](https://phosphoricons.com) (MIT). The clapperboard, tick and text cursor were drawn for this project.
 

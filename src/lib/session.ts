@@ -38,6 +38,8 @@ type Action =
   | { do: "fail"; error: Failure }
   | { do: "edit"; kit: Kit }
   | { do: "select"; index: number }
+  | { do: "cancel" }
+  | { do: "revise" }
   | { do: "restore" }
   | { do: "reset" };
 
@@ -75,10 +77,18 @@ export function reduce(state: Session, action: Action): Session {
       return { ...state, kit: action.kit };
     case "select":
       return { ...state, selected: action.index };
+    case "cancel":
+      return { ...state, pending: false };
+    case "revise":
+      return { ...initialSession, brief: state.brief, previous: snapshot(state) };
     case "restore":
       return state.previous ? { ...initialSession, ...state.previous } : state;
     case "reset":
-      return { ...initialSession, previous: snapshot(state) };
+      return {
+        ...initialSession,
+        brief: { ...emptyBrief, type: state.brief.type },
+        previous: snapshot(state),
+      };
   }
 }
 

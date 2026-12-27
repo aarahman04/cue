@@ -5,8 +5,6 @@
   --color-white: #fff;
   --color-ink: #17264a;
   --color-muted: #56607a;
-  --color-sheet: #edf6fa;
-  --color-line: #d5dbe3;
   --color-bad: #a4152f;
   --font-sans: var(--font-gabarito), "Trebuchet MS", Arial, sans-serif;
   --default-transition-duration: 240ms;
@@ -16,15 +14,21 @@
   --glide: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* Each kind of release has its own colour and way of writing: songs by hand on lined paper,
-   films as subtitles on a dark screen. The blue is from Sanzo Wada's colour dictionary. */
+/* Each kind of release has its own colour, headline type and way of writing: songs by hand on
+   lined paper, films typed like a screenplay on a dark screen. The blue is from Sanzo Wada's colour dictionary. */
 @theme inline {
   --color-stock: var(--stock);
 }
 [data-type="song"] {
   --stock: #a7d4e4;
+  --display-font: var(--font-sansita), Georgia, serif;
+  --display-weight: 800;
+  --display-leading: 1;
   --write-font: var(--font-shantell), "Comic Sans MS", cursive;
-  --write-line: var(--color-line);
+  --write-line: #d5dbe3;
+  --page-line: #d5dbe3;
+  --go: var(--color-ink);
+  --go-ink: var(--color-white);
   --page: var(--color-white);
   --page-ink: var(--color-ink);
   --page-soft: var(--color-muted);
@@ -33,8 +37,14 @@
 }
 [data-type="film"] {
   --stock: #ffd058;
-  --write-font: var(--font-sans);
+  --display-font: var(--font-league), "Arial Narrow", sans-serif;
+  --display-weight: 400;
+  --display-leading: 0.92;
+  --write-font: var(--font-courier), "Courier New", monospace;
   --write-line: transparent;
+  --page-line: #44527a;
+  --go: var(--color-white);
+  --go-ink: var(--color-ink);
   --page: var(--color-ink);
   --page-ink: var(--color-white);
   --page-soft: #b9c3da;
@@ -45,8 +55,13 @@
 @layer base {
   html {
     scrollbar-gutter: stable;
+    background: #a7d4e4;
+    transition: background-color 500ms;
     interpolate-size: allow-keywords;
     -webkit-text-size-adjust: 100%;
+  }
+  html:has([data-type="film"] > header) {
+    background: #ffd058;
   }
   [data-type] {
     cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 256 256'%3E%3Cpath d='M220.49,207.8,207.8,220.49a12,12,0,0,1-17,0l-56.57-56.57L115,214.08l-.13.33A15.84,15.84,0,0,1,100.26,224l-.78,0a15.82,15.82,0,0,1-14.41-11L32.8,52.92A15.95,15.95,0,0,1,52.92,32.8L213,85.07a16,16,0,0,1,1.41,29.8l-.33.13-50.16,19.27,56.57,56.56A12,12,0,0,1,220.49,207.8Z' fill='%2317264a' stroke='%23fff' stroke-width='18' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 3 3, auto;
@@ -76,18 +91,30 @@
 }
 
 @layer components {
+  .gutter {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 1480px;
+    padding-inline: 16px;
+  }
+  .wordmark,
   .display {
     font-family: var(--font-sansita), Georgia, serif;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    line-height: 1.04;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
   }
-
-  .box {
-    border-radius: 22px;
-    background: var(--color-white);
-    box-shadow: 0 0 0 0 var(--color-ink);
-    transition: box-shadow 240ms;
+  .display {
+    font-family: var(--display-font);
+    font-weight: var(--display-weight);
+    line-height: var(--display-leading);
+    letter-spacing: 0;
+  }
+  .headline {
+    font-size: clamp(min(3.1rem, 14vw), 8.4vw, 8.2rem);
+  }
+  [data-type="film"] .headline {
+    font-size: clamp(4.1rem, 11vw, 10.6rem);
   }
 
   .btn {
@@ -100,8 +127,7 @@
     justify-content: center;
     gap: 8px;
     overflow: hidden;
-    border-radius: 999px;
-    padding: 0 18px 0 15px; /* the icon side needs a little less to look centred */
+    padding: 0 14px;
     font-weight: 600;
     transition:
       color 240ms,
@@ -110,12 +136,18 @@
   .btn:active {
     scale: 0.97;
   }
-  .btn[aria-disabled="true"] {
-    cursor: progress;
-  }
   .btn-solid {
     background: var(--color-ink);
     color: var(--color-white);
+  }
+
+  .go {
+    background: var(--go);
+    color: var(--go-ink);
+    --wipe: var(--stock);
+    transition:
+      background-color 500ms,
+      color 240ms;
   }
 
   /* Colour wipes in from the left on the way in and leaves to the right on the way out. */
@@ -136,28 +168,30 @@
 
   .field {
     width: 100%;
-    min-height: 46px;
+    min-height: 44px;
     appearance: none;
-    border: 1.5px solid color-mix(in srgb, var(--color-ink) 65%, transparent);
-    border-radius: 14px;
-    background: var(--color-white);
-    padding: 9px 14px;
+    border-bottom: 2px solid var(--page-soft);
+    border-radius: 0;
+    background: transparent;
     font-size: 16px; /* below 16px, iOS zooms the page on focus */
     transition: border-color 240ms;
   }
   .field:hover,
-  .field:focus-within {
-    border-color: var(--color-ink);
+  .field:focus {
+    border-color: var(--page-ink);
   }
-  .field:focus-visible,
-  .field:has(> .writing:focus-visible) {
-    outline: 3px solid var(--color-ink);
-    outline-offset: 3px;
+  .page :focus-visible {
+    outline-color: var(--page-ink);
+  }
+  .page .go:focus-visible {
+    outline-offset: -7px;
+    outline-color: var(--go-ink);
+  }
+  .field > option {
+    background: var(--page);
   }
 
   .page {
-    border-radius: 22px;
-    border-color: transparent;
     background: var(--page);
     color: var(--page-ink);
     transition:
@@ -175,15 +209,18 @@
   .writing {
     display: block;
     width: 100%;
-    resize: vertical;
+    resize: none;
+    field-sizing: content;
+    min-height: calc(var(--rule) * 3);
+    max-height: calc(var(--rule) * 8);
     scrollbar-color: var(--page-soft) transparent;
     scrollbar-width: thin;
     outline: none;
-    --rule: 31px;
+    --rule: 38px;
     background: linear-gradient(transparent calc(var(--rule) - 1px), var(--write-line) 0) local 0 0 / 100%
       var(--rule);
     font-family: var(--write-font);
-    font-size: 20px;
+    font-size: 24px;
     line-height: var(--rule);
   }
 
@@ -205,7 +242,6 @@
     overflow-wrap: anywhere;
     resize: none;
     padding: 11px 0;
-    border-radius: 4px;
     font: inherit;
     letter-spacing: inherit;
   }
@@ -249,11 +285,6 @@
     animation: clap 900ms ease-in infinite;
   }
 
-  .underline-in {
-    background: linear-gradient(currentColor, currentColor) no-repeat 100% 100% / 0 1.5px;
-    transition: background-size 320ms;
-  }
-
   details::details-content {
     height: 0;
     overflow: clip;
@@ -270,16 +301,16 @@
   }
 
   @media (hover: hover) {
-    .box:hover,
-    .box:focus-within {
-      box-shadow: 0 0 0 2px var(--color-ink);
-    }
     .wipe:hover::before {
       scale: 1;
       transform-origin: left;
     }
-    .btn-solid:not([aria-disabled="true"]):hover {
+    .btn-solid:hover,
+    .go:hover {
       color: var(--color-ink);
+    }
+    .pick:not([data-on="true"]):hover::before {
+      opacity: 0.12;
     }
     label:hover .tick-fill {
       scale: 0.4;
@@ -306,44 +337,88 @@
     :is(label, button):hover .slate-arm {
       animation: clap 420ms ease-in;
     }
-    .example img {
-      transition: scale 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    .strip:has(button:hover) {
+      flex-grow: 1.7;
     }
-    .example:hover img {
+    .strip:has(button:hover) img {
       scale: 1.05;
     }
-    .example:hover .underline-in {
-      background-position: 0 100%;
-      background-size: 100% 1.5px;
-    }
+  }
+
+  /* A chosen title is white on ink. */
+  .pick {
+    transition: color 240ms;
+  }
+  .pick[data-on="true"] {
+    color: var(--color-white);
+  }
+  .pick[data-on="true"] :focus-visible {
+    outline-color: var(--color-white);
+    outline-offset: -3px;
+  }
+  .pick .btn {
+    --wipe: color-mix(in srgb, currentColor 18%, transparent);
+  }
+
+  .strip {
+    flex: 1 1 84px;
+    transition: flex-grow 420ms var(--glide);
+  }
+  .strip img {
+    transition: scale 600ms var(--glide);
+  }
+  /* Keeps white type readable over any picture. */
+  .strip-text {
+    background: linear-gradient(to top, rgb(10 16 36 / 0.78), rgb(10 16 36 / 0.1) 90%);
+  }
+  .strip-text:focus-visible {
+    outline-color: var(--color-white);
+    outline-offset: -6px;
+  }
+  .card-text {
+    background: linear-gradient(to top, rgb(10 16 36 / 0.72), transparent 85%);
   }
 
   /* Phones get smaller boxes and type. Tap targets stay at 44px and typed text at 16px or more. */
-  @media (width < 40rem) {
-    .box,
-    .page {
-      border-radius: 16px;
+  @media (width >= 40rem) {
+    .gutter {
+      padding-inline: 40px;
     }
+  }
+  @media (width < 40rem) {
     .btn {
-      padding: 0 14px 0 12px;
-      font-size: 15px;
+      padding: 0 12px;
     }
     .writing {
-      --rule: 27px;
-      height: calc(var(--rule) * 3);
-      font-size: 17px;
+      --rule: 30px;
+      font-size: 19px;
     }
   }
 
-  /* Boxes on a new screen arrive one after another: the next screen from the right, the last from the left. */
-  .arrive {
-    --from: 32px;
-    animation: arrive 460ms var(--glide) both;
-    animation-delay: calc(60ms + var(--i, 0) * 50ms);
+  /* Titles drop onto their lines, one after another. */
+  .land {
+    animation: land 420ms var(--glide) both;
+    animation-delay: calc(220ms + var(--i) * 70ms);
   }
-  .from-left {
-    --from: -32px;
+  /* A new title is set word by word: sung in for a song, faded up for a film. */
+  .card-word {
+    display: inline-block;
+    animation: sing 520ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+    animation-delay: calc(60ms + var(--i) * 45ms);
   }
+  [data-type="film"] .card-word {
+    animation: fade 700ms ease-out both;
+    animation-delay: calc(80ms + var(--i) * 90ms);
+  }
+  .card-rest {
+    animation: fade 500ms ease-out 500ms both;
+  }
+  .art-line {
+    transition:
+      d 600ms var(--glide),
+      fill-opacity 500ms;
+  }
+
   .swap {
     animation: swap 260ms var(--glide);
   }
@@ -396,10 +471,22 @@
   }
 }
 
-@keyframes arrive {
+@keyframes land {
   from {
     opacity: 0;
-    translate: var(--from) 0;
+    translate: 0 -14px;
+  }
+}
+@keyframes sing {
+  from {
+    opacity: 0;
+    translate: 0 0.35em;
+    rotate: 4deg;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
   }
 }
 @keyframes swap {
@@ -439,25 +526,46 @@
   }
 }
 
-/* Moving between screens. A sample's picture and name travel to their place in the kit and back. */
+/* Changing screen: the old words leave, then the new ones appear, so two screens are never readable
+   at once. The five lines and a sample's picture are what travel. */
 ::view-transition {
   pointer-events: none; /* taps during the animation reach the page */
 }
-/* On a phone the form slides up out of the way, then back down, like a sheet. */
-::view-transition-group(panel) {
-  z-index: 1;
-  animation-duration: 460ms;
-  animation-timing-function: var(--glide);
+::view-transition-old(root) {
+  display: none;
 }
-::view-transition-group(.morph),
-::view-transition-group(.morph-text) {
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(.screen-in),
+::view-transition-group(.screen-out) {
+  animation: none;
+}
+::view-transition-old(.screen-out) {
+  animation: leave 130ms ease-out both;
+}
+::view-transition-new(.screen-in) {
+  animation: fade 260ms ease-out 170ms both;
+}
+/* Words set on a picture stay above it while it travels, and appear once it is nearly there. */
+.words {
+  view-transition-class: words;
+}
+::view-transition-group(.words) {
   z-index: 2;
-  animation-duration: 460ms;
-  animation-timing-function: var(--glide);
+  animation: none;
+}
+::view-transition-old(.words) {
+  animation: leave 130ms ease-out both;
+}
+::view-transition-new(.words) {
+  animation: fade 260ms ease-out 330ms both;
 }
 ::view-transition-group(.morph) {
+  z-index: 1;
   overflow: clip;
-  border-radius: 14px;
+  animation-duration: 560ms;
+  animation-timing-function: var(--glide);
 }
 ::view-transition-old(.morph),
 ::view-transition-new(.morph) {
@@ -465,26 +573,9 @@
   height: 100%;
   object-fit: cover;
 }
-::view-transition-new(.screen-in) {
-  animation: fade 200ms ease-out 60ms both;
-}
-::view-transition-old(.screen-out-left),
-::view-transition-old(.screen-out-right) {
-  --to: -32px;
-  animation: leave 180ms ease-out both;
-}
-::view-transition-old(.screen-out-right) {
-  --to: 32px;
-}
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
 @keyframes leave {
   to {
     opacity: 0;
-    translate: var(--to) 0;
   }
 }
 
