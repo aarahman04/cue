@@ -1,0 +1,83 @@
+# Cue
+
+Cue turns a rough idea for a song or short film into a YouTube release kit: five titles, a description and a set of hashtags, ready to edit and copy.
+
+It is for the last ten minutes before an upload, when the work is finished and the text boxes are still empty.
+
+## What it does
+
+- Takes a song or short film idea. Mood, audience and tone are optional.
+- Returns 5 titles, 1 description and 8 to 12 hashtags from a real AI model.
+- Lets you edit every title and the description, with live character counts.
+- Previews the chosen title, description and hashtags as a YouTube search result.
+- Copies any title, the description, the hashtags, or the full kit as one block.
+- Regenerates with new angles, and can restore the kit it replaced, edits included.
+- Remembers your last brief and kit in your own browser. **Start over** clears them.
+
+## Run it locally
+
+You need Node.js 22.12 or newer and an [OpenRouter](https://openrouter.ai) API key.
+
+```bash
+npm install
+cp .env.example .env.local   # then add your key to .env.local
+npm run dev
+```
+
+Open http://localhost:3000.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `OPENROUTER_API_KEY` | Yes | Server-side key. It is never sent to the browser. |
+| `OPENROUTER_MODEL` | No | Any OpenRouter model that supports structured outputs and reasoning. Defaults to `~anthropic/claude-haiku-latest`, an alias for the newest Claude Haiku. |
+| `OPENROUTER_BASE_URL` | No | Points the server at a mock provider for testing. |
+
+## Check it
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+The tests replace the provider with a stub, so they need no key and cost nothing.
+
+## How it works
+
+```
+src/app/api/generate/route.ts   POST endpoint: size limit, validation, rate limit, error responses
+src/lib/openrouter.ts           Prompt, provider call, provider error mapping
+src/lib/kit.ts                  Request and kit schemas (Zod), clean-up, copy format
+src/lib/errors.ts               Every error code, status and user-facing message
+src/lib/session.ts              Workspace state and browser storage
+src/components/                 Brief form, kit panel, copy button
+```
+
+Built with Next.js (App Router), React, TypeScript, Tailwind CSS and Zod.
+
+The model is asked for structured JSON, but its answer is not trusted. The server cleans up small faults, such as a hashtag with a space, then rejects anything that breaks the rules. A bad answer becomes an error message, never a partial kit.
+
+## Deploy to Vercel
+
+1. In OpenRouter, create a separate key for the deployment and **give it a small credit limit**.
+2. Import the GitHub repository at [vercel.com/new](https://vercel.com/new). The defaults are correct.
+3. Add `OPENROUTER_API_KEY` as an environment variable and mark it sensitive.
+4. Deploy, then generate one song kit and one film kit to confirm that the key works.
+
+## Security and limits
+
+- The credit limit on the OpenRouter key is the real spending cap. When it runs out, the app says so.
+- The app also allows 10 generations per client every 5 minutes. That count lives in memory, so separate server instances don't share it, and it resets on restart. It slows casual overuse but is not a quota. For real traffic, use a shared store or a platform firewall rule.
+- There is no login. Anyone with the link can use the deployment's credit up to the cap.
+- Briefs are sent to OpenRouter and the model's provider. The app keeps no copy on the server and doesn't log briefs or provider messages.
+- The prompt tells the model not to invent credits, dates, awards or links, but models make mistakes. Read the copy before publishing.
+- The preview is an approximation. YouTube's own cut-off points vary by device.
+
+## Credits
+
+Designed and built with substantial help from an AI coding assistant, Claude Code. Generated kits come from the configured AI model.
+
+The typeface is [Instrument Sans](https://github.com/Instrument/instrument-sans), under the SIL Open Font License 1.1. Next.js downloads it at build time and serves it with the app. The icons were drawn for this project.
+
+Cue is independent and is not affiliated with YouTube or Google.

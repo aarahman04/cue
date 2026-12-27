@@ -1,0 +1,29 @@
+import { expect, it } from "vitest";
+import { initialSession, reduce } from "./session";
+
+const kit = (name: string) => ({
+  titles: [1, 2, 3, 4, 5].map((n) => `${name} ${n}`),
+  description: name,
+  hashtags: [],
+});
+const started = reduce(initialSession, { do: "brief", change: { topic: "Night drive" } });
+const first = reduce(started, { do: "succeed", kit: kit("first") });
+
+it("keeps the current kit while pending and after a failure", () => {
+  const pending = reduce(first, { do: "request" });
+  expect(pending.kit).toBe(first.kit);
+  expect(reduce(pending, { do: "fail", error: { message: "No" } }).kit).toBe(first.kit);
+});
+
+it("restores an edited kit after a regeneration", () => {
+  const edited = reduce(reduce(first, { do: "edit", kit: kit("edited") }), { do: "select", index: 3 });
+  const second = reduce(edited, { do: "succeed", kit: kit("second") });
+  expect(second.selected).toBe(0);
+  expect(reduce(second, { do: "restore" })).toMatchObject({ kit: kit("edited"), selected: 3 });
+});
+
+it("restores the brief and kit after starting over", () => {
+  const cleared = reduce(first, { do: "reset" });
+  expect(cleared).toMatchObject({ kit: null, brief: { topic: "" } });
+  expect(reduce(cleared, { do: "restore" })).toMatchObject({ kit: first.kit, brief: first.brief });
+});
