@@ -1,14 +1,9 @@
-import type { Brief } from "./kit";
-
 let audio: AudioContext | null = null;
 let projector: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
 const buffers = new Map<string, AudioBuffer>();
 
-/** Five strings, high to low: A minor pentatonic. */
-const NOTES = [440, 392, 329.63, 293.66, 220];
-
-/** Film sounds. The first five belong to the five rays of light. */
-export const FILM = { shutter: 0, winder: 1, clapper: 2, flash: 3, reel: 4, frame: 5 };
+/** Film sounds. The camera takes turns through them. */
+export const FILM = { shutter: 0, winder: 1, clapper: 2, flash: 3, reel: 4 };
 
 const FRAMES = 18; // a second, the speed of old hand-held cameras
 
@@ -20,16 +15,6 @@ export function setSound(on: boolean) {
     projector = null;
   }
   void (on ? audio?.resume() : audio?.suspend());
-}
-
-/** A plucked string: a burst of noise that goes round a short loop and softens each time (Karplus-Strong). */
-export function pluckString(rate: number, pitch: number) {
-  const samples = new Float32Array(rate * 2);
-  const loop = Math.round(rate / pitch);
-  for (let i = 0; i < samples.length; i++) {
-    samples[i] = i <= loop ? Math.random() * 2 - 1 : 0.498 * (samples[i - loop] + samples[i - loop - 1]);
-  }
-  return samples;
 }
 
 /** One mechanical tap: a scrap of noise and a short knock, both dying away. */
@@ -71,10 +56,8 @@ export function filmSound(rate: number, index: number) {
       turn += (2 * Math.PI * (1800 + 3600 * time)) / rate;
       samples[i] += 0.07 * Math.sin(turn) * Math.sin(Math.PI * time) ** 2;
     }
-  } else if (index === FILM.reel) {
-    runFilm(samples, rate, 0.7, 0.6);
   } else {
-    tap(samples, rate, 0, 0.6, 0.006, 900);
+    runFilm(samples, rate, 0.7, 0.6);
   }
   return samples.map((value) => Math.max(-1, Math.min(1, value)));
 }
@@ -97,20 +80,17 @@ function buffer(context: AudioContext, name: string, make: (rate: number) => Flo
   return made;
 }
 
-/** Plays string 0 to 4 for a song, or one of the film sounds. Silent until sound is switched on. */
-export function play(type: Brief["type"], index: number, strength: number) {
+/** Plays one of the film sounds. Silent until sound is switched on. */
+export function play(index: number, strength: number) {
   if (audio?.state !== "running") return;
-  const film = type === "film";
   const source = new AudioBufferSourceNode(audio, {
-    buffer: buffer(audio, type + index, (rate) =>
-      film ? filmSound(rate, index) : pluckString(rate, NOTES[index]),
-    ),
+    buffer: buffer(audio, `film${index}`, (rate) => filmSound(rate, index)),
   });
   const tone = new BiquadFilterNode(audio, {
     type: "lowpass",
-    frequency: film ? 5200 : 900 + strength * 2600,
+    frequency: 5200,
   });
-  const gain = new GainNode(audio, { gain: (0.12 + strength * 0.2) * (film ? 2.2 : 1) });
+  const gain = new GainNode(audio, { gain: 0.26 + strength * 0.44 });
   source.connect(tone).connect(gain).connect(audio.destination);
   source.start();
 }

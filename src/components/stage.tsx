@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import type { Brief } from "@/lib/kit";
-import { FILM, play } from "@/lib/sound";
+import { play } from "@/lib/sound";
 
 type Line = { x1: number; y1: number; x2: number; y2: number; width: number };
 type Screen = "start" | "loading" | "kit";
@@ -75,7 +75,7 @@ function filledLines(area: HTMLTextAreaElement) {
 }
 
 /** The coloured backdrop and its five lines. For a song they are strings: pull one and it twangs. For a film
-    they are rays of light from a camera: touch one and it flares. Typing and choosing play them too. */
+    they are rays of light from a camera: touch one and it flares, touch the camera and it sounds. */
 export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const lines = useRef<Line[] | null>(null); // survives a change of screen, so the lines travel
@@ -104,7 +104,7 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
       beam.current = film ? 1 : 0;
     }
     const ringing = switched
-      ? LINES.map((i) => setTimeout(() => (film ? flare(i) : pluck(i, 9)), 260 + i * 70))
+      ? LINES.map((i) => setTimeout(() => (film ? flare(i) : swing(i, 9)), 260 + i * 70))
       : [];
     let frame = 0;
     let last = 0;
@@ -112,6 +112,8 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
     let strum = 0;
     let pointer: Point | null = null;
     let held: number | null = null;
+    let shots = 0;
+    let aiming = false;
 
     function bend(i: number, along: number) {
       const line = lines.current![i];
@@ -147,7 +149,7 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
       if (playing && now > nextStrum) {
         const i = [0, 2, 4, 1, 3, 2][strum++ % 6];
         if (film) flare(i);
-        else pluck(i, 34 + ((strum * 11) % 26), 0.2 + ((strum * 0.31) % 0.6));
+        else swing(i, 34 + ((strum * 11) % 26), 0.2 + ((strum * 0.31) % 0.6));
         nextStrum = now + 260;
       }
 
@@ -170,15 +172,15 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
           if (Math.abs(gap) > 0.1) moving = true;
         }
         glow[i] *= Math.exp(-seconds * 3.2);
-        const swing = swings[i];
-        swing.age += seconds;
-        if (swing.size * Math.exp(-swing.age * 2.5) > 0.2) moving = true;
-        else swing.size = 0;
+        const ring = swings[i];
+        ring.age += seconds;
+        if (ring.size * Math.exp(-ring.age * 2.5) > 0.2) moving = true;
+        else ring.size = 0;
       });
 
       const scale = Math.min(window.devicePixelRatio, 2);
       context.setTransform(scale, 0, 0, scale, 0, 0);
-      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.clearRect(0, 0, canvas.width / scale, canvas.height / scale); // scale is below 1 when zoomed out
       context.fillStyle = context.strokeStyle = "#fff";
 
       if (rays) {
@@ -277,13 +279,23 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
       glow[i] = 1;
       wake();
     }
-    function pluck(i: number, size: number, at = 0.3, sound = i) {
-      const amount = Math.min(reach, size);
-      play(type, sound, amount / reach);
+    function swing(i: number, size: number, at = 0.3) {
       if (rays) return flare(i);
       if (still) return;
-      swings[i] = { size: amount, at, age: 0 };
+      swings[i] = { size: Math.min(reach, size), at, age: 0 };
       wake();
+    }
+    /** Touching the camera sets off one of its sounds and all of its light. */
+    function shoot() {
+      play(shots++ % LINES.length, 0.7);
+      LINES.forEach(flare);
+    }
+    function onCamera({ clientX: x, clientY: y }: PointerEvent) {
+      const box = camera.current?.getBoundingClientRect();
+      return Boolean(box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom);
+    }
+    function onPress(event: PointerEvent) {
+      if (onCamera(event)) shoot();
     }
     function letGo() {
       if (held === null || !pointer || !lines.current) return;
@@ -292,22 +304,24 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
       const pull = Math.abs(pointer.y - heightAt(line, pointer.x));
       const i = held;
       held = null;
-      pluck(i, pull, Math.min(0.92, Math.max(0.08, at)));
+      swing(i, pull, Math.min(0.92, Math.max(0.08, at)));
     }
 
     function onInput({ target }: Event) {
       if (target instanceof HTMLInputElement && target.name === "title") {
-        pluck(Number(target.value), reach, 0.3, film ? FILM.clapper : undefined);
+        swing(Number(target.value), reach);
       } else if (target instanceof HTMLTextAreaElement && target.id === "topic") {
-        pluck(
+        swing(
           film ? strum++ % 5 : Math.min(LINES.length, filledLines(target)) - 1,
           12,
           0.15 + Math.random() * 0.7,
-          film ? FILM.frame : undefined,
         );
       }
     }
     function onPointer(event: PointerEvent) {
+      const aimed = onCamera(event);
+      if (aimed && !aiming) shoot();
+      aiming = aimed;
       if (!canvas || !lines.current || still) return;
       const box = canvas.getBoundingClientRect();
       const before = pointer;
@@ -334,7 +348,7 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
         held = crossed[0];
         wake();
       } else {
-        for (const i of crossed) pluck(i, reach * 0.8);
+        for (const i of crossed) swing(i, reach * 0.8);
       }
     }
     function fit() {
@@ -353,6 +367,7 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
     if (rows) resize.observe(rows); // an edited title can grow without the page growing
     document.addEventListener("input", onInput);
     window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("pointerdown", onPress);
     for (const end of ["pointerup", "pointercancel"]) window.addEventListener(end, letGo);
     document.documentElement.addEventListener("pointerleave", letGo);
     return () => {
@@ -361,6 +376,7 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
       resize.disconnect();
       document.removeEventListener("input", onInput);
       window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("pointerdown", onPress);
       for (const end of ["pointerup", "pointercancel"]) window.removeEventListener(end, letGo);
       document.documentElement.removeEventListener("pointerleave", letGo);
     };

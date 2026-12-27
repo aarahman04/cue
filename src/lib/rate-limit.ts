@@ -1,5 +1,5 @@
 const WINDOW_MS = 5 * 60_000;
-const MAX_REQUESTS = 60; // ten full kits: one request for the titles, then one for each title
+const MAX_REQUESTS = 20; // ten full kits: one request for the titles, then one for the descriptions
 
 const hits = new Map<string, number[]>();
 

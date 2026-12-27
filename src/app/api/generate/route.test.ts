@@ -54,13 +54,57 @@ describe("POST /api/generate", () => {
     expect(JSON.parse(sent.messages[1].content)).toEqual(brief);
   });
 
-  it("writes a description and hashtags for one title", async () => {
-    complete(detail);
-    const response = await send({ ...brief, title: "Signal From Home" });
-    expect(await response.json()).toEqual(detail);
-    const sent = JSON.parse(provider.mock.calls[0][1]!.body as string);
-    expect(sent.format.required).toEqual(["description", "hashtags"]);
-    expect(JSON.parse(sent.messages[1].content)).toEqual({ ...brief, title: "Signal From Home" });
+  describe("descriptions", () => {
+    const titles = ["Signal From Home", "Day 400"];
+    /** Ollama's stream, cut into small pieces that ignore where lines and items end. */
+    const stream = (content: string) => {
+      const line = (text: string) => `${JSON.stringify({ message: { content: text } })}\n`;
+      const body = (content.match(/[^]{1,7}/g) ?? []).map(line).join("");
+      const pieces = body.match(/[^]{1,50}/g) ?? [];
+      const bytes = new TextEncoder();
+      provider.mockResolvedValueOnce(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              for (const piece of pieces) controller.enqueue(bytes.encode(piece));
+              controller.close();
+            },
+          }),
+        ),
+      );
+    };
+
+    const other = { description: "Another.", hashtags: detail.hashtags.map((tag) => `${tag}2`) };
+
+    it("doesn't accept the same hashtags for two titles", async () => {
+      stream(JSON.stringify({ details: [detail, { ...detail, description: "Another." }] }));
+      expect(await (await send({ ...brief, titles })).text()).toBe(`${JSON.stringify(detail)}\nnull\n`);
+    });
+
+    it("sends one line for each title, in order", async () => {
+      stream(JSON.stringify({ details: [detail, other] }));
+      const lines = (await (await send({ ...brief, titles })).text()).trim().split("\n");
+      expect(lines.map((line) => JSON.parse(line))).toEqual([detail, other]);
+      const sent = JSON.parse(provider.mock.calls[0][1]!.body as string);
+      expect(sent.format.properties.details.maxItems).toBe(2);
+      expect(JSON.parse(sent.messages[1].content)).toEqual({ ...brief, titles });
+    });
+
+    it("marks one that broke the rules and keeps its place", async () => {
+      stream(JSON.stringify({ details: [{ description: "No tags.", hashtags: ["#A"] }, detail] }));
+      expect(await (await send({ ...brief, titles })).text()).toBe(`null\n${JSON.stringify(detail)}\n`);
+    });
+
+    it("stops a model that writes on forever", async () => {
+      stream(`{"details": [${JSON.stringify(detail)},${" ".repeat(400)}${JSON.stringify(detail)}]}`);
+      expect(await (await send({ ...brief, titles })).text()).toBe(`${JSON.stringify(detail)}\n`);
+    });
+
+    it("reports a failure before anything is written", async () => {
+      reply({ error: "x" }, 402);
+      const response = await send({ ...brief, titles });
+      expect((await response.json()).error.code).toBe("quota_reached");
+    });
   });
 
   it("uses Ollama's own servers when there is a key", async () => {
@@ -143,11 +187,11 @@ describe("POST /api/generate", () => {
   });
 
   it("limits repeat requests from one client", async () => {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 20; i++) {
       complete(kit);
       expect((await send(brief, "busy")).status).toBe(200);
     }
     expect((await send(brief, "busy")).status).toBe(429);
-    expect(provider).toHaveBeenCalledTimes(60);
+    expect(provider).toHaveBeenCalledTimes(20);
   });
 });

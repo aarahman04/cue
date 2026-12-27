@@ -201,26 +201,34 @@
 
   /* The main button runs the full width of its half, along the bottom edge. It looks the same for
      songs and films, and only its colour answers the mouse. */
+  /* The one button that sends the idea, right under where it is written. */
   .go {
+    position: sticky; /* in view even on a short laptop screen */
+    bottom: 12px;
+    z-index: 1; /* the optional details share its row */
     display: flex;
-    min-height: clamp(60px, 11vh, 108px);
+    width: fit-content;
+    min-height: 52px;
     align-items: center;
-    justify-content: center;
-    margin: auto calc(var(--edge) * -1) 0;
+    gap: 12px;
+    margin: 12px 0 0 auto;
+    padding: 0 24px;
     background: var(--color-ink);
     color: var(--color-white);
     font-family: var(--font-swashed), Georgia, serif;
-    font-size: clamp(1.6rem, 4.8vh, 2.8rem);
+    font-size: 1.5rem;
     font-weight: 800;
     line-height: 1;
-    transition: background-color 240ms;
+    transition:
+      background-color 240ms,
+      scale 160ms;
   }
   .go:active {
     background: #0c1630;
+    scale: 0.97;
   }
   .go:focus-visible {
-    outline-color: var(--color-white);
-    outline-offset: -8px;
+    outline-offset: 3px;
   }
 
   /* Two equal choices with one dark marker that slides between them. */
@@ -588,10 +596,6 @@
     .split {
       grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
     }
-    .go {
-      position: sticky; /* always in reach, even on a short laptop screen */
-      bottom: 0;
-    }
     main > .split:first-child {
       min-height: 100dvh;
     }
@@ -628,8 +632,10 @@
       font-size: 15px;
     }
     .go {
-      min-height: 54px;
-      font-size: 1.4rem;
+      width: 100%;
+      min-height: 50px;
+      justify-content: center;
+      font-size: 1.35rem;
     }
     .kind {
       min-width: 7.2rem;

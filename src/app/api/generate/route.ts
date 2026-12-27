@@ -1,6 +1,7 @@
+import { after } from "next/server";
 import { CueError, ERRORS } from "@/lib/errors";
 import { requestSchema } from "@/lib/kit";
-import { generate } from "@/lib/ollama";
+import { warmUp, writeDetails, writeTitles } from "@/lib/ollama";
 import { isRateLimited } from "@/lib/rate-limit";
 
 export const maxDuration = 120;
@@ -28,13 +29,23 @@ async function readRequest(request: Request) {
   }
 }
 
+/** The start screen calls this, so a local model is loaded by the time an idea is written. */
+export async function GET() {
+  after(warmUp);
+  return new Response(null, { status: 204 });
+}
+
 export async function POST(request: Request) {
   try {
     const brief = await readRequest(request);
     // Vercel sets this header itself. Behind another host, a client may be able to fake it.
     const client = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
     if (isRateLimited(client)) throw new CueError("rate_limited");
-    return Response.json(await generate(brief, request.signal));
+    const { titles } = brief;
+    if (!titles) return Response.json(await writeTitles(brief, request.signal));
+    return new Response(await writeDetails({ ...brief, titles }, request.signal), {
+      headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" },
+    });
   } catch (error) {
     if (!(error instanceof CueError)) console.error("Unexpected failure in /api/generate");
     const code = error instanceof CueError ? error.code : "provider_error";

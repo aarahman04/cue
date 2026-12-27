@@ -12,12 +12,12 @@ It is for the last ten minutes before an upload, when the work is finished and t
 
 1. Choose **Song** or **Short film** and describe it in a sentence. Mood, tone and audience are optional.
 2. Press **Generate ideas**. Five titles arrive first, because they are quick to write.
-3. Pick a title. It becomes a poster, and its own description and hashtags appear below. Cue writes the one you picked first and fills in the others behind it.
+3. Pick a title. It becomes a poster, and its own description and hashtags appear below. Cue writes the one you picked first and the others behind it, so they are ready when you switch.
 4. Edit anything, then copy one part or the full kit.
 
 No AI set up yet? Open one of the six finished examples, three songs and three films. They were written in advance and are labelled as samples.
 
-![Cue on a phone: titles, a description with hashtags, and the waiting screen](docs/phone.jpg)
+![Cue on a phone: the start screen, five titles, and a description with hashtags](docs/phone.jpg)
 
 ## Run it on your computer
 
@@ -59,7 +59,7 @@ npm run dev
 | What you see | What to do |
 | --- | --- |
 | "No AI model is connected" | Open the Ollama app, or run `ollama serve`. Then check that `ollama list` shows `gemma4:e4b-it-qat`. |
-| The first kit is slow | The model has to load into memory first. It then stays loaded for 15 minutes. |
+| The first kit is slow | The model has to load into memory first. Cue starts loading it when you open the page, and it stays loaded for 30 minutes. |
 | Every kit is slow | Without a graphics card, the processor does all the work. See the timings below, or try a smaller model. |
 | "npm cannot be loaded because running scripts is disabled" | Use `npm.cmd` in place of `npm`. |
 
@@ -71,7 +71,7 @@ Two models, compared on a laptop with an Intel i7-1255U, 16 GB of memory and no 
 
 | Model | Five titles | Each description | Quality |
 | --- | --- | --- | --- |
-| `gemma4:e4b-it-qat` (default) | 17 to 24 seconds | About 20 to 30 seconds | Specific, warm and shaped by the title |
+| `gemma4:e4b-it-qat` (default) | 5 to 24 seconds | About 25 seconds for the first, 12 to 15 for each one after it | Specific, warm and shaped by the title |
 | `qwen3:1.7b` | About 8 seconds | About 12 seconds | Uneven. One description was just the title again |
 
 These are a few runs, not a benchmark. A computer with a graphics card should be much faster.
@@ -93,10 +93,10 @@ A website can't reach the Ollama on your computer, so a hosted copy needs a key 
 ## Design choices, and why
 
 - **Two worlds, one app.** Songs are blue with flowing, swashed lettering. Films are yellow with lettering drawn from 1950s and 60s movie posters. You can tell where you are without reading a label, and switching sweeps one world across the other so nothing jumps.
-- **Five lines tie it together.** Music is written on five lines, so a song's idea is written on five strings that move and ring when you touch them. For a film, the same five lines become rays of light from an old camera, landing on the box where you type. They also draw the poster for each of the five titles.
-- **Sound fits the subject.** Songs pluck strings. Films have a projector, a shutter, a film winder, a clapperboard and a flash. Sound is off until you ask for it.
+- **Five lines tie it together.** Music is written on five lines, so a song's idea is written on five strings that move when you touch them. For a film, the same five lines become rays of light from an old camera, landing on the box where you type. They also draw the poster for each of the five titles.
+- **Only the camera makes a sound.** On the film side, touch it to hear a shutter, a film winder, a clapperboard or a flash, with the projector running behind. Typing and choosing stay silent, and sound is off until you ask for it.
 - **The title leads.** A viewer meets the title first, so it gets the most space and is set like a poster. That lets you judge it as a title and not as a line in a list.
-- **Each title has its own copy.** "The City Got Smaller" and "Window Seat, Night Flight" promise different things, so one shared description would fit neither. Writing them separately also means you see titles in seconds and don't wait for everything.
+- **Each title has its own copy.** "The City Got Smaller" and "Window Seat, Night Flight" promise different things, so one shared description would fit neither. Titles come first, then the descriptions arrive one by one while you look at them. One request writes them all, because without a graphics card the model needs seconds just to read its instructions.
 - **Examples show real subjects.** An astronaut, two fighting musicians, a night bus. You understand the result before you have written a word, and opening one plays out exactly like using your own idea.
 - **Few boxes, big targets.** The page is two halves with one clear button. Optional fields stay folded away. On a phone the halves stack and the copy button stays within reach.
 - **An open, local model.** It costs nothing to run, needs no account, and an unreleased song or film never has to leave your computer.
@@ -112,7 +112,7 @@ src/lib/kit.ts                  Request and answer schemas (Zod), clean-up, copy
 src/lib/errors.ts               Every error code, status and user-facing message
 src/lib/samples.ts              The six sample kits, written in advance
 src/lib/session.ts              Workspace state and browser storage
-src/lib/sound.ts                Strings, camera and projector sounds, made in the browser
+src/lib/sound.ts                Camera and projector sounds, made in the browser
 src/art/                        Artwork for the six samples
 src/components/                 Screens, kit panel, title poster, animated backdrop, copy button
 ```
@@ -128,12 +128,12 @@ npm run build
 
 The tests replace the model with a stub, so they don't need Ollama.
 
-The model's answer is never trusted. The server cleans up small faults, such as a hashtag with a space, and rejects anything that breaks the rules. It asks once more, and if that fails too you see an error and never a half-finished answer.
+The model's answer is never trusted. The server cleans up small faults, such as a hashtag with a space, and rejects anything that breaks the rules. It asks again for whatever broke the rules, and if that fails too you see an error and never a half-finished answer.
 
 ## Limits
 
 - AI makes mistakes. The prompt tells it not to invent names, dates, awards or links, but read the copy before you publish it.
-- The app allows 60 requests per visitor every 5 minutes, which is ten full kits. The count lives in memory, so it slows casual overuse but is not a real quota. A busy public site needs a shared store or a firewall rule.
+- The app allows 20 requests per visitor every 5 minutes, which is ten full kits. The count lives in memory, so it slows casual overuse but is not a real quota. A busy public site needs a shared store or a firewall rule.
 - A hosted copy has no login, so anyone with the link can use up its Ollama allowance.
 - On a hosted copy with a key, ideas are sent to Ollama's servers. The app itself keeps no copy on the server and doesn't log ideas.
 - The poster is a preview of the title, not a thumbnail file you can download.

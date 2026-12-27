@@ -9,6 +9,8 @@ type Props = {
   type: Brief["type"];
   kit: Kit;
   selected: number;
+  /** How many titles have their description. */
+  written: number;
   /** Set for a sample: its artwork, and the strip its poster grows out of. */
   sample?: { name: string; picture: Picture };
   onSelect: (index: number) => void;
@@ -19,7 +21,17 @@ type Props = {
   children: ReactNode;
 };
 
-export function KitPanel({ type, kit, selected, sample, onSelect, onEdit, problem, children }: Props) {
+export function KitPanel({
+  type,
+  kit,
+  selected,
+  written,
+  sample,
+  onSelect,
+  onEdit,
+  problem,
+  children,
+}: Props) {
   const title = kit.titles[selected];
   const detail = kit.details[selected];
   const editTitle = (index: number, value: string) =>
@@ -36,7 +48,10 @@ export function KitPanel({ type, kit, selected, sample, onSelect, onEdit, proble
         <section aria-labelledby="titles-heading" className="panel pt-3 pb-7 lg:pt-18 lg:pb-6">
           {children}
           <h2 id="titles-heading" className="mt-1 leading-snug font-semibold max-sm:text-sm">
-            Pick a title. Each has its own description and hashtags.
+            Pick a title.{" "}
+            {written < LIMITS.titles
+              ? `${written} of ${LIMITS.titles} descriptions written.`
+              : "Each has its own description and hashtags."}
           </h2>
           <ol className="mt-2 lg:my-auto">
             {kit.titles.map((title, index) => {

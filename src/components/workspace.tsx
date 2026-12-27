@@ -14,7 +14,6 @@ import {
   type SubmitEvent,
 } from "react";
 import { flushSync } from "react-dom";
-import type { z } from "zod";
 import { briefSchema, detailSchema, LIMITS, titlesSchema, type Brief, type KitRequest } from "@/lib/kit";
 import { SAMPLES } from "@/lib/samples";
 import { initialSession, loadSession, reduce, saveSession } from "@/lib/session";
@@ -22,15 +21,16 @@ import { FILM, play, runProjector, setSound } from "@/lib/sound";
 import { Icon, TypeIcon } from "./icons";
 import { KitPanel } from "./kit-panel";
 import { Stage } from "./stage";
-import { strum } from "./title-card";
 
 const TONES = ["Cinematic", "Heartfelt", "Intriguing", "Playful", "Raw", "Understated"];
 const CONTROLS = "button, label, summary, textarea, input, select";
 const CLIENT_TIMEOUT_MS = 125_000;
 
-async function ask<T>(schema: z.ZodType<T>, request: KitRequest, signal: AbortSignal): Promise<T> {
+const BROKEN = "Something went wrong on the server. Try again.";
+
+/** Sends a request to Cue's own server. Throws an error whose message is ready to show. */
+async function post(request: KitRequest, signal: AbortSignal) {
   let response: Response;
-  let body: { error?: { message?: string } } | null;
   try {
     response = await fetch("/api/generate", {
       method: "POST",
@@ -38,13 +38,12 @@ async function ask<T>(schema: z.ZodType<T>, request: KitRequest, signal: AbortSi
       body: JSON.stringify(request),
       signal: AbortSignal.any([signal, AbortSignal.timeout(CLIENT_TIMEOUT_MS)]),
     });
-    body = await response.json().catch(() => null);
   } catch {
     throw new Error("Couldn't reach Cue. Check your connection and try again.");
   }
-  const answer = schema.safeParse(body);
-  if (response.ok && answer.success) return answer.data;
-  throw new Error(body?.error?.message ?? "Something went wrong on the server. Try again.");
+  if (response.ok) return response;
+  const body: { error?: { message?: string } } | null = await response.json().catch(() => null);
+  throw new Error(body?.error?.message ?? BROKEN);
 }
 
 export function Workspace() {
@@ -52,6 +51,7 @@ export function Workspace() {
   const { brief, kit, selected, sample, previous, pending, error } = session;
   const [ready, setReady] = useState(false);
   const [round, setRound] = useState(0); // counts finished kits, so new titles arrive with their animation
+  const [attempt, setAttempt] = useState(0); // counts requests for descriptions that didn't all arrive
   const [landing, setLanding] = useState<{ on: "heading" | "topic" } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [loud, setLoud] = useState(false);
@@ -59,6 +59,7 @@ export function Workspace() {
   const demoTimer = useRef<ReturnType<typeof setInterval>>(undefined);
   const [problem, setProblem] = useState<string | null>(null); // why the next description couldn't be written
   const request = useRef<AbortController | null>(null);
+  const fruitless = useRef(0); // answers in a row without a single usable description
   const topicRef = useRef<HTMLTextAreaElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -68,6 +69,7 @@ export function Workspace() {
     if (saved) dispatch({ do: "load", saved });
 
     setReady(true);
+    void fetch("/api/generate").catch(() => {}); // loads a local model early, so the first titles come sooner
     return () => {
       request.current?.abort();
       clearInterval(demoTimer.current);
@@ -85,7 +87,7 @@ export function Workspace() {
     (landing.on === "topic" ? topicRef : headingRef).current?.focus({ preventScroll: true });
   }, [landing]);
 
-  // Typing done by a sample plucks the strings, as typing by hand does.
+  // Typing done by a sample moves the strings, as typing by hand does.
   useEffect(() => {
     if (demo) topicRef.current?.dispatchEvent(new Event("input", { bubbles: true }));
   }, [demo]);
@@ -132,30 +134,54 @@ export function Workspace() {
 
   const place = samples.findIndex(({ index }) => index === sample); // of the open sample on the start screen
 
-  // Titles come first, because they are quick. Then each gets its description, the chosen one before the others.
-  const unwritten =
-    !kit || pending || problem || sample !== null
-      ? -1
-      : kit.details[selected]
-        ? kit.details.indexOf(null)
-        : selected;
-  const describe = useEffectEvent(async (index: number, signal: AbortSignal) => {
+  // Titles come first, because they are quick. Then every description is written in the background, starting with the
+  // chosen title. Switching titles never interrupts that.
+  const written = kit?.details.filter(Boolean).length ?? 0;
+  const describing = Boolean(kit) && written < LIMITS.titles && sample === null && !pending && !problem;
+  const describe = useEffectEvent(async (signal: AbortSignal) => {
     const valid = briefSchema.safeParse(brief);
-    const title = kit?.titles[index].trim();
-    if (!valid.success || !title) return setProblem("Give this title some words first.");
+    if (!kit || !valid.success) return;
+    const missing = [selected, ...kit.titles.keys()].filter(
+      (index, place, all) => !kit.details[index] && all.indexOf(index) === place,
+    );
+    const titles = missing.map((index) => kit.titles[index].trim());
+    if (titles.includes("")) return setProblem("Give every title some words first.");
+    let arrived = 0;
+    let trouble = BROKEN;
+    let answered = false;
     try {
-      const detail = await ask(detailSchema, { ...valid.data, title }, signal);
-      if (!signal.aborted) dispatch({ do: "detail", index, detail });
+      const response = await post({ ...valid.data, titles }, signal);
+      answered = true;
+      const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+      let waiting = "";
+      let place = 0;
+      for (let part = await reader.read(); !part.done; part = await reader.read()) {
+        const lines = (waiting + part.value).split("\n");
+        waiting = lines.pop()!;
+        for (const line of lines) {
+          const detail = detailSchema.safeParse(JSON.parse(line)).data;
+          const index = missing[place++];
+          if (signal.aborted || !detail || index === undefined) continue;
+          arrived++;
+          dispatch({ do: "detail", index, detail });
+        }
+      }
     } catch (cause) {
-      if (!signal.aborted) setProblem((cause as Error).message);
+      if (cause instanceof Error && !arrived) trouble = cause.message;
     }
+    if (signal.aborted || arrived === titles.length) return;
+    // Ask again for the ones that broke the rules or never came. Give up when that brings nothing twice.
+    fruitless.current = arrived ? 0 : fruitless.current + 1;
+    if (answered && fruitless.current < 2) return setAttempt((count) => count + 1);
+    fruitless.current = 0;
+    setProblem(trouble);
   });
   useEffect(() => {
-    if (unwritten < 0) return;
+    if (!describing) return;
     const controller = new AbortController();
-    void describe(unwritten, controller.signal);
+    void describe(controller.signal);
     return () => controller.abort();
-  }, [unwritten, round]);
+  }, [describing, round, attempt]);
 
   // The projector runs while its light is on.
   useEffect(() => {
@@ -199,7 +225,10 @@ export function Workspace() {
     setAnnouncement("Writing your titles.");
     try {
       const avoid = regenerate ? kit?.titles : undefined;
-      const { titles } = await ask(titlesSchema, { ...valid.data, avoid }, controller.signal);
+      const response = await post({ ...valid.data, avoid }, controller.signal);
+      const answer = titlesSchema.safeParse(await response.json().catch(() => null));
+      if (!answer.success) throw new Error(BROKEN);
+      const { titles } = answer.data;
       if (controller.signal.aborted) return;
       go(() => {
         dispatch({ do: "succeed", titles });
@@ -300,8 +329,7 @@ export function Workspace() {
     setLoud(!loud);
     if (loud) return;
     // Something to hear straight away, so it's clear what was switched on.
-    if (film) setTimeout(play, 60, "film", FILM.clapper, 0.8);
-    else [4, 3, 2, 1, 0].forEach((string, i) => setTimeout(play, 60 + i * 70, "song", string, 0.6));
+    setTimeout(play, 60, FILM.clapper, 0.8);
   }
 
   return (
@@ -322,23 +350,20 @@ export function Workspace() {
           Cue
         </button>
         <div className="-mr-3 flex">
-          <button
-            type="button"
-            onClick={toggleSound}
-            aria-pressed={loud}
-            aria-label="Sound"
-            title={
-              loud
-                ? "Turn sound off"
-                : film
-                  ? "Turn sound on and start the projector"
-                  : "Turn sound on and play the strings"
-            }
-            className="btn tint"
-          >
-            <Icon key={String(loud)} name={loud ? "sound" : "mute"} className="pop size-5" />
-            <span className="max-sm:sr-only">Sound {loud ? "on" : "off"}</span>
-          </button>
+          {film &&
+            screen !== "kit" && ( // only the camera makes a sound
+              <button
+                type="button"
+                onClick={toggleSound}
+                aria-pressed={loud}
+                aria-label="Sound"
+                title={loud ? "Turn sound off" : "Turn the camera's sound on"}
+                className="btn tint"
+              >
+                <Icon key={String(loud)} name={loud ? "sound" : "mute"} className="pop size-5" />
+                <span className="max-sm:sr-only">Sound {loud ? "on" : "off"}</span>
+              </button>
+            )}
           {screen === "start" && (brief.topic || extras > 0) && (
             <button type="button" onClick={clear} className="btn tint swap">
               Clear
@@ -401,6 +426,7 @@ export function Workspace() {
                   </>
                 )
               }
+              written={written}
               onSelect={(index) => dispatch({ do: "select", index })}
               onEdit={(edited) => dispatch({ do: "edit", kit: edited })}
             >
@@ -481,11 +507,15 @@ export function Workspace() {
                       : "A slow one about leaving home. Just piano and voice."
                   }
                   aria-required="true"
+                  enterKeyHint="send"
                   aria-invalid={error?.field === "topic"}
                   aria-describedby={error?.field === "topic" ? "topic-error" : "topic-count"}
                   onChange={(event) => dispatch({ do: "brief", change: { topic: event.target.value } })}
                   onKeyDown={(event) => {
-                    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void generate();
+                    // Enter sends, as in a chat. Shift and Enter starts a new line.
+                    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+                    event.preventDefault();
+                    void generate();
                   }}
                   className="writing"
                 />
@@ -497,7 +527,12 @@ export function Workspace() {
                 </p>
                 {error?.field === "topic" && <Problem id="topic-error">{error.message}</Problem>}
 
-                <div className="relative mt-1.5">
+                <button type="submit" className="go">
+                  Generate ideas
+                  <Icon name="send" className="size-5 sm:size-6" />
+                </button>
+
+                <div className="mt-1.5 sm:-mt-13">
                   <details
                     className="group scroll-mb-28"
                     onToggle={({ currentTarget }) => {
@@ -550,15 +585,12 @@ export function Workspace() {
                       />
                     </div>
                   </details>
-                  <p className="mb-3 text-[13px] leading-snug sm:text-sm xl:absolute xl:top-0 xl:right-0 xl:mb-0 xl:flex xl:h-13 xl:items-center">
+                  <p className="mb-3 text-[13px] leading-snug sm:text-sm">
                     Your idea goes to an open AI model.
                   </p>
                 </div>
 
                 {error && !error.field && <Problem>{error.message}</Problem>}
-                <button type="submit" className="go">
-                  Generate ideas
-                </button>
               </form>
 
               <section aria-labelledby="samples-heading" className="flex min-w-0 flex-col bg-white">
@@ -592,7 +624,6 @@ export function Workspace() {
                       <button
                         type="button"
                         onClick={() => openSample(index)}
-                        onPointerEnter={(event) => strum(event.currentTarget.parentElement!, brief.type)}
                         style={{ viewTransitionName: `strip-${index}` }}
                         className="strip-text words flex w-full items-center px-4 py-3 text-left sm:px-8"
                       >

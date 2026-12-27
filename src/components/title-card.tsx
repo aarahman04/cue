@@ -2,7 +2,6 @@ import Image from "next/image";
 import { ViewTransition, type CSSProperties } from "react";
 import type { Brief } from "@/lib/kit";
 import type { Picture } from "@/lib/samples";
-import { FILM, play } from "@/lib/sound";
 
 /** Letter widths of each display face, as a share of its size: on average, and in a word full of wide letters. */
 const LETTER = { song: 0.52, film: 0.43 };
@@ -25,11 +24,9 @@ function posterLook(type: Brief["type"], n: number) {
   return { colours: (n + (film ? 3 : 0)) % 5, drawing: DRAWINGS[(n + (film ? 2 : 0)) % 5] };
 }
 
-/** Plays a run of strings, or a camera's shutter, if sound is on. A drawing's lines shake with it. */
-export function strum(root: Element, type: Brief["type"]) {
+/** Shakes a drawing's lines like strings. */
+function strum(root: Element) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (type === "film") play("film", FILM.shutter, 0.4);
-  else for (let i = 0; i < 5; i++) setTimeout(play, i * 45, "song", i, 0.4);
   if (still) return;
   root.querySelectorAll(".art-line").forEach((line, i) => {
     const delay = i * 45;
@@ -64,7 +61,7 @@ export function TitleCard({
       <div
         data-poster={sample ? "picture" : colours}
         style={sample && ({ "--poster": sample.picture.ground } as CSSProperties)}
-        onPointerEnter={(event) => strum(event.currentTarget, type)}
+        onPointerEnter={(event) => strum(event.currentTarget)}
         className="poster"
       >
         {sample ? (

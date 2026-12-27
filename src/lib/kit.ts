@@ -31,11 +31,11 @@ export const briefSchema = z.object({
 });
 
 /**
- * Without a `title`, asks for five titles. With one, asks for that title's description and hashtags.
+ * Without `titles`, asks for five of them. With some, asks for a description and hashtags for each, in that order.
  * `avoid` carries the titles already on screen, so a regeneration offers new angles.
  */
 export const requestSchema = briefSchema.extend({
-  title: z.string().trim().min(1).max(LIMITS.title).optional(),
+  titles: z.array(z.string().trim().min(1).max(LIMITS.title)).min(1).max(LIMITS.titles).optional(),
   avoid: z.array(z.string().max(LIMITS.title)).max(LIMITS.titles).optional(),
 });
 
