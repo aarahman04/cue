@@ -1,14 +1,16 @@
-import { formatKit, LIMITS, type Kit } from "@/lib/kit";
+import { formatKit, LIMITS, type Brief, type Kit } from "@/lib/kit";
 import { CopyButton } from "./copy-button";
+import { Icon, Reel } from "./icons";
 
 type Props = {
+  type: Brief["type"];
   kit: Kit;
   selected: number;
   onSelect: (index: number) => void;
   onEdit: (kit: Kit) => void;
 };
 
-export function KitPanel({ kit, selected, onSelect, onEdit }: Props) {
+export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
   const editTitle = (index: number, value: string) =>
     onEdit({
       ...kit,
@@ -16,38 +18,41 @@ export function KitPanel({ kit, selected, onSelect, onEdit }: Props) {
     });
 
   return (
-    <div className="space-y-12">
-      <Preview kit={kit} selected={selected} />
+    <div className="space-y-5">
+      <Preview type={type} kit={kit} selected={selected} />
 
-      <fieldset>
-        <legend className="display text-2xl">Titles</legend>
-        <p className="mt-1.5 mb-3 text-muted">
-          Pick one for the kit. To change a title or the description, select it and type.
-        </p>
-        <ol className="border-t border-ink">
+      <section aria-labelledby="titles-heading" className="label">
+        <div className="label-band">
+          <h3 id="titles-heading" className="text-lg font-bold">
+            Titles
+          </h3>
+          <p className="text-sm">Pick one for the kit</p>
+        </div>
+        <ol className="divide-y divide-line">
           {kit.titles.map((title, index) => {
             const long = title.length > LIMITS.titleTarget;
+            const chosen = selected === index;
             return (
               <li
                 key={index}
-                className={`flex items-start gap-3 border-b border-ink py-2 pr-3 transition-colors ${
-                  selected === index ? "bg-stock" : ""
-                }`}
+                className={`flex items-start gap-1 py-1.5 pr-1.5 pl-1.5 transition-colors ${chosen ? "bg-stock" : ""}`}
               >
-                <label className="flex size-11 shrink-0 items-center justify-center">
+                <label className="group flex size-11 shrink-0 items-center justify-center">
                   <input
                     type="radio"
                     name="title"
-                    checked={selected === index}
+                    checked={chosen}
                     onChange={() => onSelect(index)}
                     className="sr-only"
                   />
                   <span className="sr-only">Use title {index + 1}</span>
-                  <span className="tick" aria-hidden="true" />
+                  <span className="rounded-full outline-offset-2 group-hover:bg-ink/15 group-hover:ring-4 group-hover:ring-ink/15 group-has-focus-visible:outline-3">
+                    <Reel empty={!chosen} />
+                  </span>
                 </label>
                 <div className="min-w-0 flex-1">
                   <div
-                    className="grow text-xl leading-snug font-bold tracking-tight"
+                    className="grow text-lg leading-snug font-bold tracking-tight sm:text-xl"
                     data-value={title}
                   >
                     <textarea
@@ -60,7 +65,7 @@ export function KitPanel({ kit, selected, onSelect, onEdit }: Props) {
                       onChange={(event) => editTitle(index, event.target.value)}
                     />
                   </div>
-                  <p id={`count-${index}`} className={long ? "pb-1 text-sm" : "sr-only"}>
+                  <p id={`count-${index}`} className={long ? "pb-1.5 text-sm" : "sr-only"}>
                     {title.length} characters{long && ", so YouTube may cut it off"}
                   </p>
                 </div>
@@ -69,16 +74,16 @@ export function KitPanel({ kit, selected, onSelect, onEdit }: Props) {
             );
           })}
         </ol>
-      </fieldset>
+      </section>
 
-      <section aria-labelledby="description-heading">
-        <div className="flex items-center justify-between gap-3 border-b border-ink">
-          <h3 id="description-heading" className="display text-2xl">
+      <section aria-labelledby="description-heading" className="label">
+        <div className="label-band">
+          <h3 id="description-heading" className="text-lg font-bold">
             Description
           </h3>
-          <CopyButton text={kit.description} what="description" label="Copy description" />
+          <CopyButton text={kit.description} what="description" label="Copy" className="-mr-2.5" />
         </div>
-        <div className="grow mt-2 max-w-[68ch] text-lg" data-value={kit.description}>
+        <div className="grow px-4 py-2 text-[17px] leading-relaxed" data-value={kit.description}>
           <textarea
             value={kit.description}
             maxLength={LIMITS.description}
@@ -88,14 +93,14 @@ export function KitPanel({ kit, selected, onSelect, onEdit }: Props) {
         </div>
       </section>
 
-      <section aria-labelledby="hashtags-heading">
-        <div className="flex items-center justify-between gap-3 border-b border-ink">
-          <h3 id="hashtags-heading" className="display text-2xl">
+      <section aria-labelledby="hashtags-heading" className="label">
+        <div className="label-band">
+          <h3 id="hashtags-heading" className="text-lg font-bold">
             Hashtags
           </h3>
-          <CopyButton text={kit.hashtags.join(" ")} what="hashtags" label="Copy hashtags" />
+          <CopyButton text={kit.hashtags.join(" ")} what="hashtags" label="Copy" className="-mr-2.5" />
         </div>
-        <ul className="mt-4 flex max-w-[68ch] flex-wrap gap-x-4 gap-y-1 text-lg">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-3.5 text-[17px] font-medium">
           {kit.hashtags.map((tag) => (
             <li key={tag} className="wrap-anywhere">
               {tag}
@@ -103,18 +108,31 @@ export function KitPanel({ kit, selected, onSelect, onEdit }: Props) {
           ))}
         </ul>
       </section>
+
+      <p className="text-sm text-muted">
+        To change a title or the description, select the text and type.
+      </p>
     </div>
   );
 }
 
-function Preview({ kit, selected }: { kit: Kit; selected: number }) {
+function Preview({ type, kit, selected }: Pick<Props, "type" | "kit" | "selected">) {
   return (
-    <section aria-labelledby="preview-heading">
-      <h3 id="preview-heading" className="sr-only">
-        Preview as a YouTube search result
-      </h3>
-      <div className="flex gap-4 sm:gap-5">
-        <div className="flex aspect-video w-32 shrink-0 items-end self-start bg-stock p-2 text-sm leading-tight font-bold transition-colors sm:w-72 sm:p-3 sm:text-base">
+    <section aria-labelledby="preview-heading" className="label">
+      <div className="label-band">
+        <h3 id="preview-heading" className="text-lg font-bold">
+          In YouTube search
+        </h3>
+        <CopyButton
+          text={formatKit(kit, selected)}
+          what="full kit"
+          label="Copy full kit"
+          className="btn-stock"
+        />
+      </div>
+      <div className="flex gap-3.5 p-4 sm:gap-5">
+        <div className="flex aspect-video w-32 shrink-0 flex-col items-center justify-center gap-1 self-start rounded-md bg-stock text-xs font-bold transition-colors sm:w-64 sm:gap-2 sm:text-sm">
+          <Icon name={type} className="size-6 sm:size-10" />
           Your thumbnail
         </div>
         <div className="min-w-0 flex-1">
@@ -126,15 +144,6 @@ function Preview({ kit, selected }: { kit: Kit; selected: number }) {
             {kit.hashtags.join(" ")}
           </p>
         </div>
-      </div>
-      <div className="mt-4 flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted">Roughly how it could look in YouTube search.</p>
-        <CopyButton
-          text={formatKit(kit, selected)}
-          what="full kit"
-          label="Copy full kit"
-          className="btn sm:min-w-44"
-        />
       </div>
     </section>
   );

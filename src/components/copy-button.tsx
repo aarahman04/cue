@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "./icons";
 
 async function copyText(text: string) {
   try {
@@ -25,12 +26,12 @@ type Props = {
   text: string;
   /** What is being copied, such as "title 2". */
   what: string;
-  /** Visible label. */
+  /** Visible label. Without one, the button shows only its icon. */
   label?: string;
   className?: string;
 };
 
-export function CopyButton({ text, what, label = "Copy", className = "text-btn" }: Props) {
+export function CopyButton({ text, what, label, className = "" }: Props) {
   const [result, setResult] = useState<"copied" | "failed" | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -49,10 +50,12 @@ export function CopyButton({ text, what, label = "Copy", className = "text-btn" 
       <button
         type="button"
         onClick={copy}
-        aria-label={label === "Copy" ? `Copy ${what}` : undefined}
-        className={`shrink-0 ${className}`}
+        aria-label={label ? undefined : `Copy ${what}`}
+        title={label ? undefined : `Copy ${what}`}
+        className={`btn ${label ? "" : "w-11 px-0"} ${className}`}
       >
-        {outcome ?? label}
+        <Icon name={result === "copied" ? "check" : result === "failed" ? "warning" : "copy"} />
+        {label && (outcome ?? label)}
       </button>
       <span role="status" className="sr-only">
         {result === "copied" && `Copied ${what}`}

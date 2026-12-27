@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     "Describe a song or short film and get editable YouTube titles, a description and hashtags.",
 };
 
-export const viewport: Viewport = { themeColor: "#f5bf2f" };
+export const viewport: Viewport = { themeColor: "#fcb315" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
