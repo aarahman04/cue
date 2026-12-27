@@ -2,6 +2,8 @@
 
 Tell Cue about your song or short film. It suggests five YouTube titles, and writes a description and a set of hashtags for each one, using an open AI model that can run on your own computer for free.
 
+**[Open Cue](https://cue-tau-five.vercel.app)**. The six examples work there straight away. To write kits for your own ideas, [run it on your computer](#run-it-on-your-computer) with a free local AI model.
+
 It is for the last ten minutes before an upload, when the work is finished and the text boxes are still empty.
 
 ![The song and film start screens, a finished kit, and the description and hashtags for one title](docs/desktop.jpg)
