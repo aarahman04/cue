@@ -28,7 +28,7 @@ const complete = (content: unknown) =>
 
 beforeEach(() => {
   vi.stubGlobal("fetch", provider);
-  vi.stubEnv("OLLAMA_API_KEY", "");
+  vi.stubEnv("CUE_API_KEY", "");
   vi.stubEnv("OLLAMA_URL", "");
   vi.stubEnv("OLLAMA_MODEL", "");
 });
@@ -64,7 +64,7 @@ describe("POST /api/generate", () => {
   });
 
   it("uses Ollama's own servers when there is a key", async () => {
-    vi.stubEnv("OLLAMA_API_KEY", KEY);
+    vi.stubEnv("CUE_API_KEY", KEY);
     complete(kit);
     await send(brief);
     const [url, init] = provider.mock.calls[0];
@@ -135,7 +135,7 @@ describe("POST /api/generate", () => {
   });
 
   it("separates timeouts from network failures", async () => {
-    vi.stubEnv("OLLAMA_API_KEY", KEY);
+    vi.stubEnv("CUE_API_KEY", KEY);
     provider.mockRejectedValueOnce(new DOMException("late", "TimeoutError"));
     expect((await send(brief)).status).toBe(504);
     provider.mockRejectedValueOnce(new TypeError("fetch failed"));

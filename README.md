@@ -79,7 +79,7 @@ These are a few runs, not a benchmark. A computer with a graphics card should be
 | Variable | Purpose |
 | --- | --- |
 | `OLLAMA_MODEL` | The model to use. Defaults to `gemma4:e4b-it-qat`, or `gemma4:31b` when there is a key. |
-| `OLLAMA_API_KEY` | Only for a hosted copy. Uses the same open models on Ollama's servers. |
+| `CUE_API_KEY` | Only for a hosted copy. Uses the same open models on Ollama's servers. |
 | `OLLAMA_URL` | Only if Ollama runs at another address. |
 
 ## Put it online
@@ -88,7 +88,7 @@ A website can't reach the Ollama on your computer, so a hosted copy needs a key 
 
 1. Import the repository at [vercel.com/new](https://vercel.com/new). The defaults are correct.
 2. Create a key at [ollama.com/settings/keys](https://ollama.com/settings/keys). Check what your Ollama plan includes first.
-3. In the Vercel project, add it as `OLLAMA_API_KEY`, mark it sensitive and redeploy. Visitors never see it and don't need their own.
+3. In the Vercel project, add it as `CUE_API_KEY`, mark it sensitive and redeploy. Visitors never see it and don't need their own.
 
 ## Design choices, and why
 

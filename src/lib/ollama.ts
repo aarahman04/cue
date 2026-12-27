@@ -54,7 +54,7 @@ const DETAIL_FORMAT = {
 
 /** Ollama on this computer, or Ollama's own servers when there is a key. Both speak the same language. */
 function provider() {
-  const key = process.env.OLLAMA_API_KEY;
+  const key = process.env.CUE_API_KEY;
   return {
     key,
     url: process.env.OLLAMA_URL || (key ? "https://ollama.com" : "http://127.0.0.1:11434"),
