@@ -86,10 +86,6 @@
     box-shadow: 0 0 0 0 var(--color-ink);
     transition: box-shadow 240ms;
   }
-  .box:hover,
-  .box:focus-within {
-    box-shadow: 0 0 0 2px var(--color-ink);
-  }
 
   .btn {
     position: relative;
@@ -271,6 +267,10 @@
   }
 
   @media (hover: hover) {
+    .box:hover,
+    .box:focus-within {
+      box-shadow: 0 0 0 2px var(--color-ink);
+    }
     .wipe:hover::before {
       scale: 1;
       transform-origin: left;
