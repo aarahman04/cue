@@ -10,6 +10,7 @@ import {
   ViewTransition,
   type SubmitEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import { briefSchema, kitSchema, LIMITS, type Brief, type KitRequest } from "@/lib/kit";
 import { SAMPLES } from "@/lib/samples";
 import { initialSession, loadSession, reduce, saveSession } from "@/lib/session";
@@ -46,6 +47,7 @@ export function Workspace() {
   const [session, dispatch] = useReducer(reduce, initialSession);
   const { brief, kit, selected, sample, previous, pending, error } = session;
   const [ready, setReady] = useState(false);
+  const [round, setRound] = useState(0); // counts finished kits, so new titles arrive with their animation
   const [landing, setLanding] = useState<{ on: "heading" | "topic" } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [loud, setLoud] = useState(false);
@@ -121,7 +123,7 @@ export function Workspace() {
   );
   const extras = [brief.mood, brief.audience, brief.tone].filter((value) => value?.trim()).length;
   const opened = sample === null ? undefined : SAMPLES[sample];
-  const screen = pending ? "loading" : kit ? "kit" : "start";
+  const screen = kit ? "kit" : pending ? "loading" : "start"; // the old kit stays up while a new one is written
 
   // The browser's own back and forward buttons work too: leaving the start screen adds one step.
   useEffect(() => {
@@ -154,13 +156,17 @@ export function Workspace() {
 
     const controller = new AbortController();
     request.current = controller;
-    go(() => dispatch({ do: "request" }));
+    if (kit) dispatch({ do: "request" });
+    else go(() => dispatch({ do: "request" }));
     setAnnouncement("Generating your kit.");
     try {
       const avoid = regenerate ? kit?.titles : undefined;
       const next = await requestKit({ ...valid.data, avoid }, controller.signal);
       if (controller.signal.aborted) return;
-      go(() => dispatch({ do: "succeed", kit: next }));
+      go(() => {
+        dispatch({ do: "succeed", kit: next });
+        setRound((count) => count + 1);
+      });
       setAnnouncement("Your kit is ready.");
     } catch (cause) {
       if (controller.signal.aborted) return;
@@ -192,6 +198,24 @@ export function Workspace() {
       go(() => dispatch({ do: "home" }));
       setAnnouncement("Start screen.");
     }
+  }
+
+  /** The new look sweeps across the old one, all of it at once. */
+  function switchType(type: Brief["type"]) {
+    const change = () => {
+      stopDemo();
+      dispatch({ do: "brief", change: { type } });
+    };
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.startViewTransition || still) return change();
+    const { dataset } = document.documentElement;
+    const id = `${type} ${Date.now()}`; // a second switch may start before the first has finished
+    dataset.sweep = id;
+    const sweep = document.startViewTransition(() => flushSync(change));
+    sweep.ready.catch(() => {}); // skipped by a newer one
+    void sweep.finished.finally(() => {
+      if (dataset.sweep === id) delete dataset.sweep;
+    });
   }
 
   function clear() {
@@ -280,12 +304,12 @@ export function Workspace() {
               <Icon name="back" className="size-4 -scale-x-100" />
             </button>
           )}
-          {screen === "loading" && (
+          {pending && (
             <button type="button" onClick={cancel} className="btn tint swap">
               Cancel
             </button>
           )}
-          {screen === "kit" && (
+          {screen === "kit" && !pending && (
             <button type="button" onClick={home} className="btn tint swap">
               <Icon name="back" className="size-4" />
               Back
@@ -315,6 +339,7 @@ export function Workspace() {
 
           {screen === "kit" && kit && (
             <KitPanel
+              key={round}
               type={brief.type}
               kit={kit}
               selected={selected}
@@ -336,17 +361,23 @@ export function Workspace() {
                   : "Written by AI. Check it before you publish."}
               </p>
               <div className="-mx-3 flex">
-                <button type="button" onClick={editIdea} className="btn tint">
+                <button
+                  type="button"
+                  onClick={editIdea}
+                  disabled={pending}
+                  className="btn tint disabled:opacity-50"
+                >
                   <Icon name="edit" />
                   Edit idea
                 </button>
                 <button
                   type="button"
                   onClick={() => void generate({ regenerate: true })}
+                  aria-disabled={pending}
                   className="btn tint"
                 >
-                  <Icon name="refresh" />
-                  Regenerate
+                  <Icon name="refresh" className={pending ? "size-5 animate-spin" : "size-5"} />
+                  {pending ? "Writing new ideas" : "Regenerate"}
                 </button>
               </div>
               {error && <Problem>{error.message}</Problem>}
@@ -357,18 +388,14 @@ export function Workspace() {
             <div className="split">
               <form onSubmit={submit} noValidate data-panel className="panel pt-12.5 sm:pt-20">
                 <h1 ref={headingRef} tabIndex={-1} className="display headline outline-none">
-                  Got a{" "}
-                  <span key={brief.type} className="word">
-                    {film ? "film" : "song"}
-                  </span>
-                  ?<br />
+                  Got a {film ? "film" : "song"}?<br />
                   Let’s name it.
                 </h1>
                 <p className="mt-2 leading-snug max-sm:text-[15px] sm:mt-5 sm:text-xl">
                   Describe it, and Cue writes your YouTube titles, description and hashtags.
                 </p>
 
-                <fieldset className="mt-3 flex gap-1 sm:mt-5">
+                <fieldset className="kinds mt-3 sm:mt-5">
                   <legend className="sr-only">What are you releasing?</legend>
                   {(["song", "film"] as const).map((type) => (
                     <label key={type} className="kind press" data-on={brief.type === type}>
@@ -377,10 +404,7 @@ export function Workspace() {
                         name="type"
                         value={type}
                         checked={brief.type === type}
-                        onChange={() => {
-                          stopDemo();
-                          dispatch({ do: "brief", change: { type } });
-                        }}
+                        onChange={() => switchType(type)}
                         className="sr-only"
                       />
                       <TypeIcon type={type} className="size-4.5 sm:size-6" />
@@ -496,7 +520,7 @@ export function Workspace() {
                   {samples.map(({ name, topic, index }, i) => {
                     const { colours, drawing } = posterLook(brief.type, i);
                     return (
-                      // Keyed by place, so the lines redraw themselves when the kind changes.
+                      // Keyed by place, so a switch of kind updates the strips instead of rebuilding them.
                       <li
                         key={i}
                         data-poster={colours}
@@ -514,7 +538,7 @@ export function Workspace() {
                           style={{ viewTransitionName: `strip-${index}` }}
                           className="strip-text words flex w-full items-center px-4 py-3 text-left sm:px-8"
                         >
-                          <span key={name} className="swap w-1/2 pr-3">
+                          <span className="w-1/2 pr-3">
                             <span className="display block text-2xl text-balance sm:text-[2.6rem]">
                               {name}
                             </span>

@@ -11,6 +11,7 @@
 }
 :root {
   --glide: cubic-bezier(0.32, 0.72, 0, 1);
+  --sweep: cubic-bezier(0.4, 0.1, 0.15, 1);
   --soft: #37466b; /* quiet ink that still reads on either colour */
 }
 
@@ -222,6 +223,27 @@
     outline-offset: -8px;
   }
 
+  /* Two equal choices with one dark marker that slides between them. */
+  .kinds {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    width: fit-content;
+    grid-template-columns: 1fr 1fr;
+    font-family: var(--font-gothic), "Helvetica Neue", Arial, sans-serif;
+    font-size-adjust: none;
+  }
+  .kinds::before {
+    content: "";
+    position: absolute;
+    inset: 0 50% 0 0;
+    z-index: -1;
+    background: var(--color-ink);
+    transition: translate 560ms var(--sweep);
+  }
+  [data-type="film"] .kinds::before {
+    translate: 100%;
+  }
   .kind {
     display: flex;
     min-width: 8.6rem;
@@ -230,10 +252,11 @@
     justify-content: center;
     gap: 10px;
     font-weight: 600;
-    transition: background-color 240ms;
+    transition:
+      background-color 240ms,
+      color 120ms 110ms;
   }
   .kind[data-on="true"] {
-    background: var(--color-ink);
     color: var(--color-white);
   }
   .kind:has(:focus-visible) {
@@ -661,10 +684,6 @@
   .pop {
     animation: pop 320ms cubic-bezier(0.3, 1.6, 0.5, 1);
   }
-  .word {
-    display: inline-block;
-    animation: swap 420ms cubic-bezier(0.3, 1.3, 0.5, 1);
-  }
 }
 
 @keyframes draw {
@@ -783,6 +802,56 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* Switching between song and film: the whole new look is swept over the old one with a soft edge,
+   left to right for a film and back again for a song. Nothing inside it animates by itself except
+   the marker on the two choices, which stays on top and slides along. */
+[data-sweep],
+[data-sweep] :not(.kinds, .kinds *) {
+  transition: none !important;
+}
+[data-sweep] :is(.masthead, .words) {
+  view-transition-name: none !important;
+}
+[data-sweep] .kinds {
+  view-transition-name: kinds;
+}
+::view-transition-group(kinds),
+::view-transition-new(kinds) {
+  animation: none;
+}
+::view-transition-old(kinds) {
+  display: none;
+}
+:root[data-sweep]::view-transition-old(root) {
+  display: block;
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root[data-sweep]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  mask: linear-gradient(to right, #000 48.8%, transparent 51.2%) 0 0 / 205% 100% no-repeat;
+  animation: sweep 720ms var(--sweep) both;
+}
+:root[data-sweep^="song"]::view-transition-new(root) {
+  mask-image: linear-gradient(to left, #000 48.8%, transparent 51.2%);
+  animation-name: sweep-back;
+}
+@keyframes sweep {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+@keyframes sweep-back {
+  from {
+    mask-position: 0 0;
+  }
+  to {
+    mask-position: 100% 0;
+  }
 }
 @keyframes leave {
   to {

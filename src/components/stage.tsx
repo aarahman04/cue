@@ -78,6 +78,7 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
   const ref = useRef<HTMLCanvasElement>(null);
   const lines = useRef<Line[] | null>(null); // survives a change of screen, so the lines travel
   const beam = useRef(0);
+  const shown = useRef(type);
 
   // A layout effect, so the lines set off together with the change of screen.
   useLayoutEffect(() => {
@@ -90,6 +91,14 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
     const reach = screen === "kit" ? 9 : screen === "loading" ? 60 : 34; // how far a line stretches before it slips
     const swings = LINES.map(() => ({ size: 0, at: 0.5, age: 0 }));
     let targets = restingLines(canvas, screen, film);
+    // A switch of kind is swept in whole, so the lines are already in place. A song's strings then ring.
+    const switched = shown.current !== type;
+    shown.current = type;
+    if (switched) {
+      lines.current = null;
+      beam.current = film ? 1 : 0;
+    }
+    const ringing = switched && !film ? LINES.map((i) => setTimeout(() => pluck(i, 9), 260 + i * 70)) : [];
     let frame = 0;
     let last = 0;
     let nextStrum = 0;
@@ -270,6 +279,7 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
     for (const end of ["pointerup", "pointercancel"]) window.addEventListener(end, letGo);
     document.documentElement.addEventListener("pointerleave", letGo);
     return () => {
+      ringing.forEach(clearTimeout);
       cancelAnimationFrame(frame);
       resize.disconnect();
       document.removeEventListener("input", onInput);
