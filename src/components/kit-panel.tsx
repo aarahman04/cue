@@ -1,6 +1,7 @@
+import type { CSSProperties } from "react";
 import { formatKit, LIMITS, type Brief, type Kit } from "@/lib/kit";
 import { CopyButton } from "./copy-button";
-import { Icon, Reel } from "./icons";
+import { Tick, TypeIcon } from "./icons";
 
 type Props = {
   type: Brief["type"];
@@ -21,23 +22,24 @@ export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
     <div className="space-y-5">
       <Preview type={type} kit={kit} selected={selected} />
 
-      <section aria-labelledby="titles-heading" className="label">
-        <div className="label-band">
+      <section aria-labelledby="titles-heading" className="box rise" style={{ "--i": 1 } as CSSProperties}>
+        <div className="flex min-h-14 items-center justify-between gap-3 pr-2.5 pl-5">
           <h3 id="titles-heading" className="text-lg font-bold">
             Titles
           </h3>
-          <p className="text-sm">Pick one for the kit</p>
+          <p className="pr-2.5 text-sm text-muted">Pick one for the kit</p>
         </div>
-        <ol className="divide-y divide-line">
+        <ol className="px-2 pb-2">
           {kit.titles.map((title, index) => {
             const long = title.length > LIMITS.titleTarget;
             const chosen = selected === index;
             return (
               <li
                 key={index}
-                className={`flex items-start gap-1 py-1.5 pr-1.5 pl-1.5 transition-colors ${chosen ? "bg-stock" : ""}`}
+                data-on={chosen}
+                className="wipe relative isolate flex items-start gap-1.5 overflow-hidden rounded-xl p-1 [--wipe:var(--stock)]"
               >
-                <label className="group flex size-11 shrink-0 items-center justify-center">
+                <label className="flex size-11 shrink-0 items-center justify-center">
                   <input
                     type="radio"
                     name="title"
@@ -46,13 +48,11 @@ export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
                     className="sr-only"
                   />
                   <span className="sr-only">Use title {index + 1}</span>
-                  <span className="rounded-full outline-offset-2 group-hover:bg-ink/15 group-hover:ring-4 group-hover:ring-ink/15 group-has-focus-visible:outline-3">
-                    <Reel empty={!chosen} />
-                  </span>
+                  <Tick />
                 </label>
                 <div className="min-w-0 flex-1">
                   <div
-                    className="grow text-lg leading-snug font-bold tracking-tight sm:text-xl"
+                    className="grow text-lg leading-snug font-semibold sm:text-xl"
                     data-value={title}
                   >
                     <textarea
@@ -76,14 +76,14 @@ export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
         </ol>
       </section>
 
-      <section aria-labelledby="description-heading" className="label">
-        <div className="label-band">
+      <section aria-labelledby="description-heading" className="box rise" style={{ "--i": 2 } as CSSProperties}>
+        <div className="flex min-h-14 items-center justify-between gap-3 pr-2.5 pl-5">
           <h3 id="description-heading" className="text-lg font-bold">
             Description
           </h3>
-          <CopyButton text={kit.description} what="description" label="Copy" className="-mr-2.5" />
+          <CopyButton text={kit.description} what="description" label="Copy" />
         </div>
-        <div className="grow px-4 py-2 text-[17px] leading-relaxed" data-value={kit.description}>
+        <div className="grow px-5 pb-3 text-[17px] leading-relaxed" data-value={kit.description}>
           <textarea
             value={kit.description}
             maxLength={LIMITS.description}
@@ -93,14 +93,14 @@ export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
         </div>
       </section>
 
-      <section aria-labelledby="hashtags-heading" className="label">
-        <div className="label-band">
+      <section aria-labelledby="hashtags-heading" className="box rise" style={{ "--i": 3 } as CSSProperties}>
+        <div className="flex min-h-14 items-center justify-between gap-3 pr-2.5 pl-5">
           <h3 id="hashtags-heading" className="text-lg font-bold">
             Hashtags
           </h3>
-          <CopyButton text={kit.hashtags.join(" ")} what="hashtags" label="Copy" className="-mr-2.5" />
+          <CopyButton text={kit.hashtags.join(" ")} what="hashtags" label="Copy" />
         </div>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-3.5 text-[17px] font-medium">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 px-5 pt-1 pb-5 text-[17px] font-medium">
           {kit.hashtags.map((tag) => (
             <li key={tag} className="wrap-anywhere">
               {tag}
@@ -118,8 +118,8 @@ export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
 
 function Preview({ type, kit, selected }: Pick<Props, "type" | "kit" | "selected">) {
   return (
-    <section aria-labelledby="preview-heading" className="label">
-      <div className="label-band">
+    <section aria-labelledby="preview-heading" className="box rise" style={{ "--i": 0 } as CSSProperties}>
+      <div className="flex min-h-14 items-center justify-between gap-3 pr-2.5 pl-5">
         <h3 id="preview-heading" className="text-lg font-bold">
           In YouTube search
         </h3>
@@ -127,12 +127,12 @@ function Preview({ type, kit, selected }: Pick<Props, "type" | "kit" | "selected
           text={formatKit(kit, selected)}
           what="full kit"
           label="Copy full kit"
-          className="btn-stock"
+          className="btn-solid [--wipe:var(--stock)]"
         />
       </div>
-      <div className="flex gap-3.5 p-4 sm:gap-5">
-        <div className="flex aspect-video w-32 shrink-0 flex-col items-center justify-center gap-1 self-start rounded-md bg-stock text-xs font-bold transition-colors sm:w-64 sm:gap-2 sm:text-sm">
-          <Icon name={type} className="size-6 sm:size-10" />
+      <div className="flex gap-3.5 px-5 pt-1 pb-5 sm:gap-5">
+        <div className="flex aspect-video w-32 shrink-0 flex-col items-center justify-center gap-1 self-start rounded-lg bg-stock text-xs font-bold transition-colors sm:w-64 sm:gap-2 sm:text-sm">
+          <TypeIcon type={type} className="size-6 sm:size-10" />
           Your thumbnail
         </div>
         <div className="min-w-0 flex-1">

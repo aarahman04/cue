@@ -1,4 +1,4 @@
-// From Phosphor Icons (MIT): bold for actions, fill for objects.
+// From Phosphor Icons (MIT): bold for actions, fill for the rest.
 const paths = {
   copy: "M216,28H88A12,12,0,0,0,76,40V76H40A12,12,0,0,0,28,88V216a12,12,0,0,0,12,12H168a12,12,0,0,0,12-12V180h36a12,12,0,0,0,12-12V40A12,12,0,0,0,216,28ZM156,204H52V100H156Zm48-48H180V88a12,12,0,0,0-12-12H100V52H204Z",
   check:
@@ -7,8 +7,6 @@ const paths = {
     "M228,48V96a12,12,0,0,1-12,12H168a12,12,0,0,1,0-24h19l-7.8-7.8a75.55,75.55,0,0,0-53.32-22.26h-.43A75.49,75.49,0,0,0,72.39,75.57,12,12,0,1,1,55.61,58.41a99.38,99.38,0,0,1,69.87-28.47H126A99.42,99.42,0,0,1,196.2,59.23L204,67V48a12,12,0,0,1,24,0ZM183.61,180.43a75.49,75.49,0,0,1-53.09,21.63h-.43A75.55,75.55,0,0,1,76.77,179.8L69,172H88a12,12,0,0,0,0-24H40a12,12,0,0,0-12,12v48a12,12,0,0,0,24,0V189l7.8,7.8A99.42,99.42,0,0,0,130,226.06h.56a99.38,99.38,0,0,0,69.87-28.47,12,12,0,0,0-16.78-17.16Z",
   undo: "M236,144a68.07,68.07,0,0,1-68,68H80a12,12,0,0,1,0-24h88a44,44,0,0,0,0-88H61l27.52,27.51a12,12,0,0,1-17,17l-48-48a12,12,0,0,1,0-17l48-48a12,12,0,1,1,17,17L61,76H168A68.08,68.08,0,0,1,236,144Z",
   down: "M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z",
-  song: "M212.92,17.71a7.89,7.89,0,0,0-6.86-1.46l-128,32A8,8,0,0,0,72,56V166.1A36,36,0,1,0,88,196V102.25l112-28V134.1A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.71Z",
-  film: "M216,104H102.09L210,75.51a8,8,0,0,0,5.68-9.84l-8.16-30a15.93,15.93,0,0,0-19.42-11.13L35.81,64.74a15.75,15.75,0,0,0-9.7,7.4,15.51,15.51,0,0,0-1.55,12L32,111.56c0,.14,0,.29,0,.44v88a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V112A8,8,0,0,0,216,104ZM192.16,40l6,22.07L164.57,71,136.44,54.72ZM77.55,70.27l28.12,16.24-59.6,15.73-6-22.08Z",
   warning:
     "M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm-8,56a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm8,104a12,12,0,1,1,12-12A12,12,0,0,1,128,184Z",
 };
@@ -17,7 +15,7 @@ export function Icon({ name, className = "size-5" }: { name: keyof typeof paths;
   return (
     <svg
       viewBox="0 0 256 256"
-      className={`shrink-0 ${className}`}
+      className={`icon icon-${name} shrink-0 ${className}`}
       fill="currentColor"
       aria-hidden="true"
     >
@@ -26,25 +24,57 @@ export function Icon({ name, className = "size-5" }: { name: keyof typeof paths;
   );
 }
 
-/** A cassette hub, drawn for Cue. It marks the chosen title and turns while a kit is being written. */
-export function Reel({ empty = false, className = "size-6" }: { empty?: boolean; className?: string }) {
+/** A note that sways or a slate that claps, on hover and while a kit is being written. */
+export function TypeIcon({
+  type,
+  busy = false,
+  className = "size-6",
+}: {
+  type: "song" | "film";
+  busy?: boolean;
+  className?: string;
+}) {
   return (
-    <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} aria-hidden="true">
-      {empty ? (
-        <circle cx="12" cy="12" r="10.75" fill="#fff" stroke="currentColor" strokeWidth="1.5" />
+    <svg
+      viewBox="0 0 24 24"
+      className={`shrink-0 overflow-visible ${busy ? "busy" : ""} ${className}`}
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      {type === "song" ? (
+        <g transform="scale(.09375)">
+          <path
+            className="note origin-[128px_128px]"
+            d="M212.92,17.71a7.89,7.89,0,0,0-6.86-1.46l-128,32A8,8,0,0,0,72,56V166.1A36,36,0,1,0,88,196V102.25l112-28V134.1A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.71Z"
+          />
+        </g>
       ) : (
         <>
-          <circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" strokeWidth="4.5" />
-          {[0, 60, 120, 180, 240, 300].map((turn) => (
-            <path
-              key={turn}
-              d="M10.8 4.5h2.4v3.7h-2.4z"
-              fill="currentColor"
-              transform={`rotate(${turn} 12 12)`}
-            />
-          ))}
+          <path
+            className="slate-arm"
+            fillRule="evenodd"
+            d="M3.5 5h17a1 1 0 0 1 1 1v3.5h-19V6a1 1 0 0 1 1-1Zm3.7 0L5.4 9.5h2.4L9.6 5Zm5.6 0L11 9.5h2.4L15.2 5Zm5.6 0-1.8 4.5H19L20.8 5Z"
+          />
+          <path d="M2.5 10.7h19v8.6a1.7 1.7 0 0 1-1.7 1.7H4.2a1.7 1.7 0 0 1-1.7-1.7Z" />
         </>
       )}
+    </svg>
+  );
+}
+
+export function Tick() {
+  return (
+    <svg viewBox="0 0 26 26" className="tick size-[26px] rounded-full" fill="none" aria-hidden="true">
+      <circle cx="13" cy="13" r="12" fill="#fff" stroke="currentColor" strokeWidth="1.75" />
+      <circle className="tick-fill" cx="13" cy="13" r="12" fill="currentColor" />
+      <path
+        className="tick-mark"
+        d="m7.8 13.4 3.6 3.6 6.9-7.6"
+        pathLength={1}
+        stroke="#fff"
+        strokeWidth="2.75"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

@@ -4,7 +4,7 @@ import Image, { type StaticImageData } from "next/image";
 import { useEffect, useReducer, useRef, useState, type SubmitEvent } from "react";
 import { briefSchema, kitSchema, LIMITS, type Brief, type KitRequest } from "@/lib/kit";
 import { initialSession, loadSession, reduce, saveSession } from "@/lib/session";
-import { Icon, Reel } from "./icons";
+import { Icon, TypeIcon } from "./icons";
 import { KitPanel } from "./kit-panel";
 import astronaut from "../../public/examples/astronaut.jpg";
 import brawl from "../../public/examples/brawl.jpg";
@@ -54,6 +54,7 @@ export function Workspace() {
   const [session, dispatch] = useReducer(reduce, initialSession);
   const { brief, kit, selected, previous, pending, error } = session;
   const [ready, setReady] = useState(false);
+  const [run, setRun] = useState(0); // replays the entrance when a different kit arrives
   const [announcement, setAnnouncement] = useState("");
   const request = useRef<AbortController | null>(null);
   const topicRef = useRef<HTMLTextAreaElement>(null);
@@ -107,6 +108,7 @@ export function Workspace() {
       if (controller.signal.aborted) return;
       revealResults.current = !regenerate;
       dispatch({ do: "succeed", kit: next });
+      setRun((count) => count + 1);
       setAnnouncement("Your kit is ready.");
     } catch (cause) {
       if (controller.signal.aborted) return;
@@ -139,22 +141,22 @@ export function Workspace() {
 
   return (
     <div data-type={brief.type} className="lg:grid lg:grid-cols-[38fr_62fr]">
-      <div className="bg-stock px-5 pt-3 pb-8 transition-colors sm:px-10 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:[scrollbar-color:var(--color-ink)_transparent] lg:[scrollbar-width:thin]">
+      <div className="bg-stock px-5 pt-3 pb-8 transition-colors duration-500 sm:px-10 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:[scrollbar-color:var(--color-ink)_transparent] lg:[scrollbar-width:thin]">
         <header className="flex min-h-11 items-center justify-between">
-          <p className="display flex items-center gap-2 text-2xl">
-            <Reel className="size-7" />
-            Cue
-          </p>
+          <p className="display text-2xl">Cue</p>
           {(kit || brief.topic || extras > 0 || pending) && (
-            <button type="button" onClick={startOver} className="btn -mr-3">
+            <button type="button" onClick={startOver} className="btn wipe -mr-3">
               Start over
             </button>
           )}
         </header>
 
-        <h1 className="display mt-6 text-[clamp(2.75rem,4.5vw,4.5rem)] lg:mt-10">
-          {film ? "Got a film?" : "Got a song?"}
-          <br />
+        <h1 className="display headline mt-6 lg:mt-8">
+          Got a{" "}
+          <span key={brief.type} className="word">
+            {film ? "film" : "song"}
+          </span>
+          ?<br />
           Let’s name it.
         </h1>
         <p className="mt-4 max-w-[40ch] text-lg leading-snug">
@@ -164,11 +166,15 @@ export function Workspace() {
         <form onSubmit={submit} noValidate className="mt-6 max-w-xl">
           <fieldset>
             <legend className="sr-only">What are you releasing?</legend>
-            <div className="grid grid-cols-2 overflow-hidden rounded-[10px] border-[1.5px] border-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-2">
+            <div className="relative isolate grid grid-cols-2 rounded-2xl bg-white/45 p-1.5 has-focus-visible:outline-3">
+              <span
+                aria-hidden="true"
+                className={`absolute inset-y-1.5 left-1.5 -z-1 w-[calc(50%-6px)] rounded-xl bg-ink transition-transform duration-400 ${film ? "translate-x-full" : ""}`}
+              />
               {(["song", "film"] as const).map((type) => (
                 <label
                   key={type}
-                  className="flex min-h-14 items-center justify-center gap-2.5 text-lg font-bold transition-colors hover:bg-ink/10 has-checked:bg-ink has-checked:text-white"
+                  className="flex min-h-12 items-center justify-center gap-2.5 text-lg font-bold transition-colors has-checked:text-white"
                 >
                   <input
                     type="radio"
@@ -176,9 +182,9 @@ export function Workspace() {
                     value={type}
                     checked={brief.type === type}
                     onChange={() => dispatch({ do: "brief", change: { type } })}
-                    className="peer sr-only"
+                    className="sr-only"
                   />
-                  <Icon name={type} className="size-6 peer-checked:text-stock" />
+                  <TypeIcon type={type} />
                   {type === "song" ? "Song" : "Short film"}
                 </label>
               ))}
@@ -186,13 +192,13 @@ export function Workspace() {
           </fieldset>
 
           <div className="mt-4">
-            <div className="label">
-              <div className="label-band">
+            <div className="field px-4 pt-0 pb-3">
+              <div className="flex min-h-12 items-center justify-between gap-3">
                 <label htmlFor="topic" className="font-bold">
                   The idea or working title
                 </label>
                 <span
-                  className={`text-sm ${brief.topic.length > LIMITS.topic ? "font-bold text-stock" : ""}`}
+                  className={`text-sm ${brief.topic.length > LIMITS.topic ? "font-bold text-bad" : "text-muted"}`}
                 >
                   {brief.topic.length}/{LIMITS.topic}
                 </span>
@@ -204,8 +210,8 @@ export function Workspace() {
                 value={brief.topic}
                 placeholder={
                   film
-                    ? "What happens in the film, and how does it feel?"
-                    : "What is the song about, and how does it sound?"
+                    ? "FADE IN: an astronaut, alone for a year, hears a voice on the radio."
+                    : "A slow one about leaving home. Just piano and voice."
                 }
                 aria-required="true"
                 aria-invalid={error?.field === "topic"}
@@ -216,7 +222,7 @@ export function Workspace() {
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void generate();
                 }}
-                className="ruled"
+                className="writing"
               />
             </div>
             {error?.field === "topic" && (
@@ -225,8 +231,8 @@ export function Workspace() {
           </div>
 
           <details className="group mt-2">
-            <summary className="btn -ml-3 marker:content-none">
-              <Icon name="down" className="size-4 transition-transform group-open:rotate-180" />
+            <summary className="btn wipe -ml-3 marker:content-none">
+              <Icon name="down" className="size-4 group-open:rotate-180" />
               Mood, audience and tone {extras ? `(${extras} set)` : "(optional)"}
             </summary>
             <div className="grid gap-3 pt-1 pb-4 sm:grid-cols-2">
@@ -276,9 +282,9 @@ export function Workspace() {
           <button
             type="submit"
             aria-disabled={pending}
-            className="btn btn-solid mt-2 min-h-14 w-full rounded-[10px] text-lg"
+            className="btn btn-solid wipe mt-2 min-h-14 w-full rounded-2xl text-lg [--wipe:var(--color-white)]"
           >
-            {pending && <Reel className="spooling size-6" />}
+            {pending && <TypeIcon type={brief.type} busy />}
             {pending ? "Generating…" : "Generate ideas"}
           </button>
           {error && !error.field && (
@@ -293,7 +299,7 @@ export function Workspace() {
       <main
         aria-labelledby="results-heading"
         aria-busy={pending}
-        className="min-w-0 bg-sheet px-5 py-8 sm:px-10 lg:px-14 lg:py-10"
+        className="min-w-0 px-5 py-8 sm:px-10 lg:px-14 lg:py-10"
       >
         <div className="mx-auto max-w-[820px]">
           <div className="mb-5 flex min-h-11 flex-wrap items-center justify-between gap-x-6">
@@ -311,10 +317,11 @@ export function Workspace() {
                   type="button"
                   onClick={() => {
                     dispatch({ do: "restore" });
+                    setRun((count) => count + 1);
                     setAnnouncement("Previous kit restored.");
                     resultsRef.current?.focus({ preventScroll: true });
                   }}
-                  className="btn"
+                  className="btn wipe"
                 >
                   <Icon name="undo" />
                   Restore previous
@@ -325,9 +332,9 @@ export function Workspace() {
                   type="button"
                   aria-disabled={pending}
                   onClick={() => void generate({ regenerate: true })}
-                  className="btn"
+                  className="btn wipe"
                 >
-                  {pending ? <Reel className="spooling size-5" /> : <Icon name="refresh" />}
+                  {pending ? <TypeIcon type={brief.type} busy className="size-5" /> : <Icon name="refresh" />}
                   {pending ? "Regenerating…" : "Regenerate"}
                 </button>
               )}
@@ -340,6 +347,7 @@ export function Workspace() {
 
           {kit ? (
             <KitPanel
+              key={run}
               type={brief.type}
               kit={kit}
               selected={selected}
@@ -356,26 +364,31 @@ export function Workspace() {
                     <button
                       type="button"
                       onClick={() => fillExample(example)}
-                      className="label group flex h-full w-full flex-col text-left"
+                      className="box example flex h-full w-full flex-col overflow-hidden text-left"
                     >
-                      <Image
-                        src={example.image}
-                        alt=""
-                        sizes="(width < 40rem) 100vw, 400px"
-                        className={`min-h-0 w-full flex-1 object-cover max-sm:aspect-[8/5] max-sm:object-[50%_12%] ${index === 0 ? "" : "sm:aspect-[8/5]"}`}
-                      />
+                      <span
+                        className={`relative w-full flex-1 overflow-hidden max-sm:aspect-[8/5] ${index === 0 ? "" : "sm:aspect-[8/5]"}`}
+                      >
+                        <Image
+                          src={example.image}
+                          alt=""
+                          fill
+                          sizes="(width < 40rem) 100vw, 400px"
+                          className="object-cover max-sm:object-[50%_12%]"
+                        />
+                      </span>
                       <span
                         data-type={example.type}
-                        className="flex w-full gap-3 p-3.5 leading-snug font-medium transition-colors group-hover:bg-stock"
+                        className="flex w-full gap-3 p-4 leading-snug font-medium"
                       >
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-stock">
-                          <Icon name={example.type} />
+                          <TypeIcon type={example.type} className="size-5" />
                         </span>
                         <span>
                           <span className="sr-only">
                             {example.type === "song" ? "Song: " : "Short film: "}
                           </span>
-                          {example.topic}
+                          <span className="underline-in">{example.topic}</span>
                         </span>
                       </span>
                     </button>
@@ -422,7 +435,7 @@ function Problem({ id, children }: { id?: string; children: string }) {
     <p
       id={id}
       role="alert"
-      className="mt-3 flex gap-2 rounded-lg bg-white px-3 py-2.5 font-medium text-bad"
+      className="rise mt-3 flex gap-2 rounded-xl bg-white px-3 py-2.5 font-medium text-bad"
     >
       <Icon name="warning" className="mt-0.5 size-5" />
       {children}
@@ -432,16 +445,15 @@ function Problem({ id, children }: { id?: string; children: string }) {
 
 function Loading() {
   return (
-    <div className="label">
-      <div className="label-band">
-        <p className="text-lg font-bold">Titles</p>
-        <p className="text-sm">Up to 30 seconds</p>
-      </div>
-      <div className="divide-y divide-line" aria-hidden="true">
-        {[1, 2, 3, 4, 5].map((line) => (
-          <div key={line} className="flex h-15 items-center px-4">
-            <Reel className="spooling size-6" />
-          </div>
+    <div className="box p-5">
+      <p className="text-lg">Five titles, a description and hashtags. Up to 30 seconds.</p>
+      <div className="mt-5 space-y-4" aria-hidden="true">
+        {[82, 64, 90, 56, 72].map((width) => (
+          <div
+            key={width}
+            className="h-5 animate-pulse rounded-full bg-stock"
+            style={{ width: `${width}%`, animationDelay: `${width * 9}ms` }}
+          />
         ))}
       </div>
     </div>

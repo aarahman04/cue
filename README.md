@@ -78,11 +78,11 @@ The model is asked for structured JSON, but its answer is not trusted. The serve
 
 Designed and built with substantial help from an AI coding assistant, Claude Code. Generated kits come from the configured AI model.
 
-The typeface is [Libre Franklin](https://github.com/impallari/Libre-Franklin), under the SIL Open Font License 1.1. Next.js downloads it at build time and serves it with the app.
+The typefaces are [Archivo](https://github.com/Omnibus-Type/Archivo) for the interface, [Shantell Sans](https://github.com/arrowtype/shantell-sans) for writing about songs and [Courier Prime](https://github.com/quoteunquoteapps/CourierPrime) for writing about films, all under the SIL Open Font License 1.1. Next.js downloads them at build time and serves them with the app.
 
-Most icons are from [Phosphor Icons](https://phosphoricons.com) (MIT). The cassette reel mark was drawn for this project.
+Most icons and the mouse pointers are from [Phosphor Icons](https://phosphoricons.com) (MIT). The clapperboard, tick and text cursor were drawn for this project.
 
-The look borrows from tape packaging: one flat colour per box, and labels with a printed band and ruled lines. Songs are yellow and films are pink. Those two and the pale blue come from Sanzo Wada's 1930s *A Dictionary of Color Combinations*, using the values in [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT), with the blue lightened.
+Songs are blue and films are orange. The blue is Pale King's Blue from Sanzo Wada's 1930s *A Dictionary of Color Combinations*, using the value in [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT).
 
 The example pictures are in the public domain:
 
