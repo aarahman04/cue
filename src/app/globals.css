@@ -480,8 +480,20 @@
     animation: clap 900ms ease-in infinite;
   }
 
-  details[open] > div {
-    animation: swap 260ms var(--glide);
+  /* Unfolds and folds at the pace of its own height. */
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    overflow-clip-margin: 6px; /* room for focus rings */
+    opacity: 0;
+    transition:
+      block-size 420ms cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 260ms,
+      content-visibility 420ms allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
   }
 
   @media (hover: hover) {

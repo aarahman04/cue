@@ -50,7 +50,7 @@ function restingLines(canvas: HTMLCanvasElement, screen: Screen, film: boolean):
   const rule = height / LINES.length;
   return LINES.map((i) => {
     const y = top + rule * (i + 1) - rule * 0.12;
-    return { x1: -20, y1: y, x2: w + 20, y2: y, width: weight(i) };
+    return { x1: -20, y1: y, x2: edge, y2: y, width: weight(i) }; // not on behind the examples, where they'd ring unseen
   });
 }
 
@@ -285,9 +285,14 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
       swings[i] = { size: Math.min(reach, size), at, age: 0 };
       wake();
     }
+    /** A string moved by hand is heard. Typing, waiting and choosing titles only move them. */
+    function pluck(i: number, size: number, at?: number) {
+      if (!film && screen !== "kit") play("song", i, Math.min(1, size / reach));
+      swing(i, size, at);
+    }
     /** Touching the camera sets off one of its sounds and all of its light. */
     function shoot() {
-      play(shots++ % LINES.length, 0.7);
+      play("film", shots++ % LINES.length, 0.7);
       LINES.forEach(flare);
     }
     function onCamera({ clientX: x, clientY: y }: PointerEvent) {
@@ -304,7 +309,7 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
       const pull = Math.abs(pointer.y - heightAt(line, pointer.x));
       const i = held;
       held = null;
-      swing(i, pull, Math.min(0.92, Math.max(0.08, at)));
+      pluck(i, pull, Math.min(0.92, Math.max(0.08, at)));
     }
 
     function onInput({ target }: Event) {
@@ -348,7 +353,7 @@ export function Stage({ screen, type }: { screen: Screen; type: Brief["type"] })
         held = crossed[0];
         wake();
       } else {
-        for (const i of crossed) swing(i, reach * 0.8);
+        for (const i of crossed) pluck(i, reach * 0.8);
       }
     }
     function fit() {

@@ -94,7 +94,7 @@ A website can't reach the Ollama on your computer, so a hosted copy needs a key 
 
 - **Two worlds, one app.** Songs are blue with flowing, swashed lettering. Films are yellow with lettering drawn from 1950s and 60s movie posters. You can tell where you are without reading a label, and switching sweeps one world across the other so nothing jumps.
 - **Five lines tie it together.** Music is written on five lines, so a song's idea is written on five strings that move when you touch them. For a film, the same five lines become rays of light from an old camera, landing on the box where you type. They also draw the poster for each of the five titles.
-- **Only the camera makes a sound.** On the film side, touch it to hear a shutter, a film winder, a clapperboard or a flash, with the projector running behind. Typing and choosing stay silent, and sound is off until you ask for it.
+- **Sound comes from the instrument.** Touch a string on the song side and it rings. Touch the camera on the film side to hear a shutter, a film winder, a clapperboard or a flash, with the projector running behind. Typing and choosing stay silent, and sound is off until you ask for it.
 - **The title leads.** A viewer meets the title first, so it gets the most space and is set like a poster. That lets you judge it as a title and not as a line in a list.
 - **Each title has its own copy.** "The City Got Smaller" and "Window Seat, Night Flight" promise different things, so one shared description would fit neither. Titles come first, then the descriptions arrive one by one while you look at them. One request writes them all, because without a graphics card the model needs seconds just to read its instructions.
 - **Examples show real subjects.** An astronaut, two fighting musicians, a night bus. You understand the result before you have written a word, and opening one plays out exactly like using your own idea.
@@ -112,7 +112,7 @@ src/lib/kit.ts                  Request and answer schemas (Zod), clean-up, copy
 src/lib/errors.ts               Every error code, status and user-facing message
 src/lib/samples.ts              The six sample kits, written in advance
 src/lib/session.ts              Workspace state and browser storage
-src/lib/sound.ts                Camera and projector sounds, made in the browser
+src/lib/sound.ts                String, camera and projector sounds, made in the browser
 src/art/                        Artwork for the six samples
 src/components/                 Screens, kit panel, title poster, animated backdrop, copy button
 ```

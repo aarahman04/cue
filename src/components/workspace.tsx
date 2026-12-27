@@ -329,7 +329,8 @@ export function Workspace() {
     setLoud(!loud);
     if (loud) return;
     // Something to hear straight away, so it's clear what was switched on.
-    setTimeout(play, 60, FILM.clapper, 0.8);
+    if (film) setTimeout(play, 60, "film", FILM.clapper, 0.8);
+    else [4, 3, 2, 1, 0].forEach((string, i) => setTimeout(play, 60 + i * 70, "song", string, 0.6));
   }
 
   return (
@@ -350,20 +351,19 @@ export function Workspace() {
           Cue
         </button>
         <div className="-mr-3 flex">
-          {film &&
-            screen !== "kit" && ( // only the camera makes a sound
-              <button
-                type="button"
-                onClick={toggleSound}
-                aria-pressed={loud}
-                aria-label="Sound"
-                title={loud ? "Turn sound off" : "Turn the camera's sound on"}
-                className="btn tint"
-              >
-                <Icon key={String(loud)} name={loud ? "sound" : "mute"} className="pop size-5" />
-                <span className="max-sm:sr-only">Sound {loud ? "on" : "off"}</span>
-              </button>
-            )}
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-pressed={loud}
+            aria-label="Sound"
+            title={
+              loud ? "Turn sound off" : film ? "Turn the camera's sound on" : "Turn the strings' sound on"
+            }
+            className="btn tint"
+          >
+            <Icon key={String(loud)} name={loud ? "sound" : "mute"} className="pop size-5" />
+            <span className="max-sm:sr-only">Sound {loud ? "on" : "off"}</span>
+          </button>
           {screen === "start" && (brief.topic || extras > 0) && (
             <button type="button" onClick={clear} className="btn tint swap">
               Clear
@@ -534,10 +534,15 @@ export function Workspace() {
 
                 <div className="mt-1.5 sm:-mt-13">
                   <details
-                    className="group scroll-mb-28"
-                    onToggle={({ currentTarget }) => {
-                      if (currentTarget.open)
-                        currentTarget.scrollIntoView({ block: "nearest", behavior: "smooth" });
+                    className="group scroll-mb-4"
+                    onToggle={({ currentTarget: details }) => {
+                      // Keeps the fields in view while they unfold, so it is one movement and not two.
+                      const follow = () => {
+                        if (!details.open) return;
+                        details.scrollIntoView({ block: "nearest", behavior: "instant" });
+                        if (details.getAnimations({ subtree: true }).length) requestAnimationFrame(follow);
+                      };
+                      follow();
                     }}
                   >
                     <summary className="flex min-h-11 w-fit items-center gap-2 font-semibold marker:content-none sm:min-h-13">
