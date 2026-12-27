@@ -68,7 +68,7 @@ The model is asked for structured JSON, but its answer is not trusted. The serve
 ## Security and limits
 
 - The credit limit on the OpenRouter key is the real spending cap. When it runs out, the app says so.
-- The app also allows 10 generations per client every 5 minutes. That count lives in memory, so separate server instances don't share it, and it resets on restart. It slows casual overuse but is not a quota. For real traffic, use a shared store or a platform firewall rule.
+- The app also allows 10 generations per client every 5 minutes. That count lives in memory, so separate server instances don't share it, and it resets on restart. It relies on the `X-Forwarded-For` header, which Vercel sets itself but which clients may be able to fake on other hosts. It slows casual overuse but is not a quota. For real traffic, use a shared store or a platform firewall rule.
 - There is no login. Anyone with the link can use the deployment's credit up to the cap.
 - Briefs are sent to OpenRouter and the model's provider. The app keeps no copy on the server and doesn't log briefs or provider messages.
 - The prompt tells the model not to invent credits, dates, awards or links, but models make mistakes. Read the copy before publishing.

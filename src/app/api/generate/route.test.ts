@@ -13,11 +13,11 @@ const provider = vi.fn<typeof fetch>();
 const logged = vi.spyOn(console, "error").mockImplementation(() => {});
 
 let client = 0;
-const send = (body: unknown, ip = `client-${client++}`) =>
+const send = (body: unknown, ip = `client-${client++}`, type = "application/json") =>
   POST(
     new Request("http://localhost/api/generate", {
       method: "POST",
-      headers: { "x-forwarded-for": ip },
+      headers: { "x-forwarded-for": ip, "content-type": type },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
@@ -61,6 +61,11 @@ describe("POST /api/generate", () => {
     const response = await send(body);
     expect(response.status).toBe(status);
     expect((await response.json()).error.code).toBe(code);
+    expect(provider).not.toHaveBeenCalled();
+  });
+
+  it("rejects the simple requests another website could send", async () => {
+    expect((await send(brief, "other-site", "text/plain")).status).toBe(400);
     expect(provider).not.toHaveBeenCalled();
   });
 

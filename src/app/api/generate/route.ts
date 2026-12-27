@@ -8,10 +8,19 @@ export const maxDuration = 40;
 const MAX_BODY_BYTES = 16_000;
 
 async function readRequest(request: Request) {
-  if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES)
-    throw new CueError("too_large");
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) throw new CueError("too_large");
+  // Browsers preflight cross-site JSON, and this route never allows it, so other
+  // websites can't use their visitors to spend the AI credit.
+  if (!request.headers.get("content-type")?.startsWith("application/json"))
+    throw new CueError("invalid_request");
+
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for await (const chunk of request.body ?? []) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) throw new CueError("too_large");
+    text += decoder.decode(chunk, { stream: true });
+  }
   try {
     return requestSchema.parse(JSON.parse(text));
   } catch {
@@ -22,6 +31,7 @@ async function readRequest(request: Request) {
 export async function POST(request: Request) {
   try {
     const brief = await readRequest(request);
+    // Vercel sets this header itself. Behind another host, a client may be able to fake it.
     const client = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
     if (isRateLimited(client)) throw new CueError("rate_limited");
     return Response.json(await generateKit(brief, request.signal));
