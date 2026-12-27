@@ -87,7 +87,7 @@ These are a few runs, not a benchmark. A computer with a graphics card should be
 A website can't reach the Ollama on your computer, so a hosted copy needs a key for Ollama's own servers. Without one, the site still works and shows the six examples.
 
 1. Import the repository at [vercel.com/new](https://vercel.com/new). The defaults are correct.
-2. Create a key at [ollama.com/settings/keys](https://ollama.com/settings/keys). Check what your Ollama plan includes first.
+2. Create a key at [ollama.com/settings/keys](https://ollama.com/settings/keys). The key only works if the account has [usage credits](https://ollama.com/pricing), because Ollama's servers bill for each request. Running a model on your own computer stays free.
 3. In the Vercel project, add it as `CUE_API_KEY`, mark it sensitive and redeploy. Visitors never see it and don't need their own.
 
 ## Design choices, and why
