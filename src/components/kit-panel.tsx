@@ -23,8 +23,8 @@ export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
       <Preview type={type} kit={kit} selected={selected} />
 
       <section aria-labelledby="titles-heading" className="box rise" style={{ "--i": 1 } as CSSProperties}>
-        <div className="flex min-h-14 items-center justify-between gap-3 pr-2.5 pl-5">
-          <h3 id="titles-heading" className="text-lg font-bold">
+        <div className="flex min-h-16 items-center justify-between gap-3 pr-2.5 pl-5">
+          <h3 id="titles-heading" className="display text-2xl">
             Titles
           </h3>
           <p className="pr-2.5 text-sm text-muted">Pick one for the kit</p>
@@ -37,7 +37,7 @@ export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
               <li
                 key={index}
                 data-on={chosen}
-                className="wipe relative isolate flex items-start gap-1.5 overflow-hidden rounded-xl p-1 [--wipe:var(--stock)]"
+                className="wipe relative isolate flex items-start gap-1.5 overflow-hidden rounded-2xl p-1 [--wipe:var(--stock)]"
               >
                 <label className="flex size-11 shrink-0 items-center justify-center">
                   <input
@@ -77,8 +77,8 @@ export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
       </section>
 
       <section aria-labelledby="description-heading" className="box rise" style={{ "--i": 2 } as CSSProperties}>
-        <div className="flex min-h-14 items-center justify-between gap-3 pr-2.5 pl-5">
-          <h3 id="description-heading" className="text-lg font-bold">
+        <div className="flex min-h-16 items-center justify-between gap-3 pr-2.5 pl-5">
+          <h3 id="description-heading" className="display text-2xl">
             Description
           </h3>
           <CopyButton text={kit.description} what="description" label="Copy" />
@@ -94,8 +94,8 @@ export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
       </section>
 
       <section aria-labelledby="hashtags-heading" className="box rise" style={{ "--i": 3 } as CSSProperties}>
-        <div className="flex min-h-14 items-center justify-between gap-3 pr-2.5 pl-5">
-          <h3 id="hashtags-heading" className="text-lg font-bold">
+        <div className="flex min-h-16 items-center justify-between gap-3 pr-2.5 pl-5">
+          <h3 id="hashtags-heading" className="display text-2xl">
             Hashtags
           </h3>
           <CopyButton text={kit.hashtags.join(" ")} what="hashtags" label="Copy" />
@@ -119,9 +119,9 @@ export function KitPanel({ type, kit, selected, onSelect, onEdit }: Props) {
 function Preview({ type, kit, selected }: Pick<Props, "type" | "kit" | "selected">) {
   return (
     <section aria-labelledby="preview-heading" className="box rise" style={{ "--i": 0 } as CSSProperties}>
-      <div className="flex min-h-14 items-center justify-between gap-3 pr-2.5 pl-5">
-        <h3 id="preview-heading" className="text-lg font-bold">
-          In YouTube search
+      <div className="flex min-h-16 items-center justify-between gap-3 pr-2.5 pl-5">
+        <h3 id="preview-heading" className="display text-2xl">
+          On YouTube
         </h3>
         <CopyButton
           text={formatKit(kit, selected)}
@@ -131,7 +131,7 @@ function Preview({ type, kit, selected }: Pick<Props, "type" | "kit" | "selected
         />
       </div>
       <div className="flex gap-3.5 px-5 pt-1 pb-5 sm:gap-5">
-        <div className="flex aspect-video w-32 shrink-0 flex-col items-center justify-center gap-1 self-start rounded-lg bg-stock text-xs font-bold transition-colors sm:w-64 sm:gap-2 sm:text-sm">
+        <div className="flex aspect-video w-32 shrink-0 flex-col items-center justify-center gap-1 self-start rounded-xl bg-stock text-xs font-bold transition-colors sm:w-64 sm:gap-2 sm:text-sm">
           <TypeIcon type={type} className="size-6 sm:size-10" />
           Your thumbnail
         </div>

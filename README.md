@@ -78,11 +78,11 @@ The model is asked for structured JSON, but its answer is not trusted. The serve
 
 Designed and built with substantial help from an AI coding assistant, Claude Code. Generated kits come from the configured AI model.
 
-The typefaces are [Archivo](https://github.com/Omnibus-Type/Archivo) for the interface, [Shantell Sans](https://github.com/arrowtype/shantell-sans) for writing about songs and [Courier Prime](https://github.com/quoteunquoteapps/CourierPrime) for writing about films, all under the SIL Open Font License 1.1. Next.js downloads them at build time and serves them with the app.
+The typefaces are [Sansita Swashed](https://fonts.google.com/specimen/Sansita+Swashed) for headings, [Gabarito](https://github.com/naipefoundry/gabarito) for everything else and, for writing about songs, [Shantell Sans](https://github.com/arrowtype/shantell-sans), all under the SIL Open Font License 1.1. Next.js downloads them at build time and serves them with the app.
 
 Most icons and the mouse pointers are from [Phosphor Icons](https://phosphoricons.com) (MIT). The clapperboard, tick and text cursor were drawn for this project.
 
-Songs are blue and films are orange. The blue is Pale King's Blue from Sanzo Wada's 1930s *A Dictionary of Color Combinations*, using the value in [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT).
+Songs are blue and films are yellow. The blue is Pale King's Blue from Sanzo Wada's 1930s *A Dictionary of Color Combinations*, using the value in [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT).
 
 The example pictures are in the public domain:
 

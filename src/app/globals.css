@@ -5,30 +5,37 @@
   --color-white: #fff;
   --color-ink: #17264a;
   --color-muted: #56607a;
+  --color-sheet: #edf6fa;
   --color-line: #d5dbe3;
   --color-bad: #a4152f;
-  --font-sans: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-gabarito), "Trebuchet MS", Arial, sans-serif;
   --default-transition-duration: 240ms;
   --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Each kind of release has its own colour, headline width and way of writing: lyrics by hand,
-   films in the typeface screenplays use. The blue is from Sanzo Wada's colour dictionary. */
+/* Each kind of release has its own colour and way of writing: songs by hand on lined paper,
+   films as subtitles on a dark screen. The blue is from Sanzo Wada's colour dictionary. */
 @theme inline {
   --color-stock: var(--stock);
 }
 [data-type="song"] {
   --stock: #a7d4e4;
   --write-font: var(--font-shantell), "Comic Sans MS", cursive;
-  --write-size: 19px;
   --write-line: var(--color-line);
+  --page: var(--color-white);
+  --page-ink: var(--color-ink);
+  --page-soft: var(--color-muted);
+  --page-bad: var(--color-bad);
   --write-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 256 256'%3E%3Cpath d='M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM192,108.68,147.31,64l24-24L216,84.68Z' fill='%2317264a' stroke='%23fff' stroke-width='18' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 3 25, text;
 }
 [data-type="film"] {
-  --stock: #fbb03b;
-  --write-font: var(--font-courier), "Courier New", monospace;
-  --write-size: 18px;
+  --stock: #ffd058;
+  --write-font: var(--font-sans);
   --write-line: transparent;
+  --page: var(--color-ink);
+  --page-ink: var(--color-white);
+  --page-soft: #b9c3da;
+  --page-bad: #ffb3a8;
   --write-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 256 256'%3E%3Cpath d='M88 32h28l12 10 12-10h28v22h-29v148h29v22h-28l-12-10-12 10H88v-22h29V54H88z' fill='%2317264a' stroke='%23fff' stroke-width='18' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 14 14, text;
 }
 
@@ -67,42 +74,21 @@
 
 @layer components {
   .display {
-    font-stretch: 112%;
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    line-height: 1.02;
-  }
-
-  /* Songs run wide, films stand tall like the lettering on a poster. The height never changes,
-     so the form stays put while the letters stretch. */
-  .headline {
-    --tall: clamp(3rem, 4.7vw, 4.5rem);
-    height: calc(var(--tall) * 2.04);
-    align-content: end;
-    white-space: nowrap;
-    transition:
-      font-stretch 500ms cubic-bezier(0.3, 1.3, 0.5, 1),
-      font-size 500ms cubic-bezier(0.3, 1.3, 0.5, 1);
-  }
-  [data-type="song"] .headline {
-    font-size: calc(var(--tall) * 0.76);
-    font-stretch: 118%;
-  }
-  [data-type="film"] .headline {
-    font-size: var(--tall);
-    font-stretch: 66%;
+    font-family: var(--font-sansita), Georgia, serif;
+    font-weight: 700;
     letter-spacing: -0.01em;
+    line-height: 1.04;
   }
 
   .box {
-    border: 1.5px solid var(--color-line);
-    border-radius: 16px;
+    border-radius: 22px;
     background: var(--color-white);
-    transition: border-color 240ms;
+    box-shadow: 0 0 0 0 var(--color-ink);
+    transition: box-shadow 240ms;
   }
   .box:hover,
   .box:focus-within {
-    border-color: var(--color-ink);
+    box-shadow: 0 0 0 2px var(--color-ink);
   }
 
   .btn {
@@ -115,9 +101,9 @@
     justify-content: center;
     gap: 8px;
     overflow: hidden;
-    border-radius: 12px;
-    padding: 0 14px 0 12px; /* the icon side needs a little less to look centred */
-    font-weight: 650;
+    border-radius: 999px;
+    padding: 0 18px 0 15px; /* the icon side needs a little less to look centred */
+    font-weight: 600;
     transition:
       color 240ms,
       scale 160ms;
@@ -154,9 +140,9 @@
     min-height: 46px;
     appearance: none;
     border: 1.5px solid color-mix(in srgb, var(--color-ink) 65%, transparent);
-    border-radius: 12px;
+    border-radius: 14px;
     background: var(--color-white);
-    padding: 9px 12px;
+    padding: 9px 14px;
     font-size: 16px; /* below 16px, iOS zooms the page on focus */
     transition: border-color 240ms;
   }
@@ -167,17 +153,36 @@
   .field:focus-visible,
   .field:has(> .writing:focus-visible) {
     outline: 3px solid var(--color-ink);
-    outline-offset: 0;
+    outline-offset: 3px;
+  }
+
+  .page {
+    border-radius: 22px;
+    border-color: transparent;
+    background: var(--page);
+    color: var(--page-ink);
+    transition:
+      background-color 500ms,
+      color 500ms;
+  }
+  .page ::placeholder {
+    color: var(--page-soft);
+  }
+  .page ::selection {
+    background: var(--stock);
+    color: var(--color-ink);
   }
 
   .writing {
     display: block;
     width: 100%;
     resize: vertical;
+    scrollbar-color: var(--page-soft) transparent;
+    scrollbar-width: thin;
     outline: none;
     background: linear-gradient(transparent 30px, var(--write-line) 30px) local 0 0 / 100% 31px;
     font-family: var(--write-font);
-    font-size: var(--write-size);
+    font-size: 20px;
     line-height: 31px;
   }
 
@@ -296,16 +301,8 @@
     :is(label, button):hover .slate-arm {
       animation: clap 420ms ease-in;
     }
-    .example {
-      transition:
-        translate 320ms,
-        border-color 240ms;
-    }
     .example img {
       transition: scale 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    .example:hover {
-      translate: 0 -4px;
     }
     .example:hover img {
       scale: 1.05;

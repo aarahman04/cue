@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Courier_Prime, Shantell_Sans } from "next/font/google";
+import { Gabarito, Sansita_Swashed, Shantell_Sans } from "next/font/google";
 import "./globals.css";
 
-const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
+const gabarito = Gabarito({ variable: "--font-gabarito", subsets: ["latin"] });
+const sansita = Sansita_Swashed({ variable: "--font-sansita", subsets: ["latin"] });
 const shantell = Shantell_Sans({ variable: "--font-shantell", subsets: ["latin"] });
-const courier = Courier_Prime({ variable: "--font-courier", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
   title: "Cue: YouTube release kits for songs and short films",
@@ -16,8 +16,8 @@ export const viewport: Viewport = { themeColor: "#a7d4e4" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${archivo.variable} ${shantell.variable} ${courier.variable}`}>
-      <body className="bg-white font-sans text-base leading-normal text-ink antialiased">
+    <html lang="en" className={`${gabarito.variable} ${sansita.variable} ${shantell.variable}`}>
+      <body className="bg-sheet font-sans text-base leading-normal text-ink antialiased">
         {children}
       </body>
     </html>

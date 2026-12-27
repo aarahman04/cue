@@ -140,10 +140,13 @@ export function Workspace() {
   const film = brief.type === "film";
 
   return (
-    <div data-type={brief.type} className="lg:grid lg:grid-cols-[38fr_62fr]">
+    <div
+      data-type={brief.type}
+      className="lg:grid lg:grid-cols-[38fr_62fr]"
+    >
       <div className="bg-stock px-5 pt-3 pb-8 transition-colors duration-500 sm:px-10 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:[scrollbar-color:var(--color-ink)_transparent] lg:[scrollbar-width:thin]">
         <header className="flex min-h-11 items-center justify-between">
-          <p className="display text-2xl">Cue</p>
+          <p className="display text-[2rem]">Cue</p>
           {(kit || brief.topic || extras > 0 || pending) && (
             <button type="button" onClick={startOver} className="btn wipe -mr-3">
               Start over
@@ -151,7 +154,7 @@ export function Workspace() {
           )}
         </header>
 
-        <h1 className="display headline mt-6 lg:mt-8">
+        <h1 className="display mt-6 text-[clamp(3.1rem,4.9vw,4.7rem)] lg:mt-10">
           Got a{" "}
           <span key={brief.type} className="word">
             {film ? "film" : "song"}
@@ -166,15 +169,15 @@ export function Workspace() {
         <form onSubmit={submit} noValidate className="mt-6 max-w-xl">
           <fieldset>
             <legend className="sr-only">What are you releasing?</legend>
-            <div className="relative isolate grid grid-cols-2 rounded-2xl bg-white/45 p-1.5 has-focus-visible:outline-3">
+            <div className="relative isolate grid grid-cols-2 rounded-full bg-white/50 p-1.5 has-focus-visible:outline-3">
               <span
                 aria-hidden="true"
-                className={`absolute inset-y-1.5 left-1.5 -z-1 w-[calc(50%-6px)] rounded-xl bg-ink transition-transform duration-400 ${film ? "translate-x-full" : ""}`}
+                className={`absolute inset-y-1.5 left-1.5 -z-1 w-[calc(50%-6px)] rounded-full bg-ink transition-transform duration-400 ${film ? "translate-x-full" : ""}`}
               />
               {(["song", "film"] as const).map((type) => (
                 <label
                   key={type}
-                  className="flex min-h-12 items-center justify-center gap-2.5 text-lg font-bold transition-colors has-checked:text-white"
+                  className="flex min-h-12 items-center justify-center gap-2.5 text-lg font-semibold transition-colors has-checked:text-white"
                 >
                   <input
                     type="radio"
@@ -192,13 +195,13 @@ export function Workspace() {
           </fieldset>
 
           <div className="mt-4">
-            <div className="field px-4 pt-0 pb-3">
+            <div className="field page px-5 pt-1 pb-3">
               <div className="flex min-h-12 items-center justify-between gap-3">
                 <label htmlFor="topic" className="font-bold">
                   The idea or working title
                 </label>
                 <span
-                  className={`text-sm ${brief.topic.length > LIMITS.topic ? "font-bold text-bad" : "text-muted"}`}
+                  className={`text-sm ${brief.topic.length > LIMITS.topic ? "font-bold text-(--page-bad)" : "text-(--page-soft)"}`}
                 >
                   {brief.topic.length}/{LIMITS.topic}
                 </span>
@@ -210,7 +213,7 @@ export function Workspace() {
                 value={brief.topic}
                 placeholder={
                   film
-                    ? "FADE IN: an astronaut, alone for a year, hears a voice on the radio."
+                    ? "An astronaut, alone for a year, hears a voice on the radio."
                     : "A slow one about leaving home. Just piano and voice."
                 }
                 aria-required="true"
@@ -282,7 +285,7 @@ export function Workspace() {
           <button
             type="submit"
             aria-disabled={pending}
-            className="btn btn-solid wipe mt-2 min-h-14 w-full rounded-2xl text-lg [--wipe:var(--color-white)]"
+            className="btn btn-solid wipe mt-2 min-h-14 w-full text-lg [--wipe:var(--color-white)]"
           >
             {pending && <TypeIcon type={brief.type} busy />}
             {pending ? "Generating…" : "Generate ideas"}
@@ -307,7 +310,7 @@ export function Workspace() {
               ref={resultsRef}
               id="results-heading"
               tabIndex={-1}
-              className="display scroll-mt-6 text-[2rem] outline-none"
+              className="display scroll-mt-6 text-[2.4rem] outline-none"
             >
               {kit ? "Your kit" : pending ? "Writing your kit" : "Or borrow an idea"}
             </h2>
@@ -358,16 +361,16 @@ export function Workspace() {
             <Loading />
           ) : (
             <>
-              <ul className="grid gap-5 sm:grid-cols-2">
+              <ul className="grid gap-x-6 gap-y-7 sm:grid-cols-2">
                 {EXAMPLES.map((example, index) => (
                   <li key={example.topic} className={index === 0 ? "sm:row-span-2" : ""}>
                     <button
                       type="button"
                       onClick={() => fillExample(example)}
-                      className="box example flex h-full w-full flex-col overflow-hidden text-left"
+                      className="example flex h-full w-full flex-col rounded-[22px] text-left"
                     >
                       <span
-                        className={`relative w-full flex-1 overflow-hidden max-sm:aspect-[8/5] ${index === 0 ? "" : "sm:aspect-[8/5]"}`}
+                        className={`relative w-full flex-1 overflow-hidden rounded-[22px] max-sm:aspect-[8/5] ${index === 0 ? "" : "sm:aspect-[8/5]"}`}
                       >
                         <Image
                           src={example.image}
@@ -379,7 +382,7 @@ export function Workspace() {
                       </span>
                       <span
                         data-type={example.type}
-                        className="flex w-full gap-3 p-4 leading-snug font-medium"
+                        className="flex w-full gap-3 px-1 pt-3.5 text-[17px] leading-snug font-medium"
                       >
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-stock">
                           <TypeIcon type={example.type} className="size-5" />
